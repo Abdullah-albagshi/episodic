@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Platform, Pressable, Text, View } from "react-native";
 import { haptic } from "../../lib/haptics";
 import { SwipePage, SwipePager } from "./SwipePager";
 import type { SwipePagerHandle } from "./SwipePager.types";
@@ -190,6 +190,43 @@ export function SwipeTabs<T extends string>({
 }) {
   const pagerRef = useRef<SwipePagerHandle>(null);
   const pages = Children.toArray(children);
+  const activeIndex = Math.max(
+    0,
+    tabs.findIndex((t) => t.key === value)
+  );
+  // Pages visited so far stay mounted (keeping their scroll); others wait.
+  const visited = useRef(new Set<number>());
+  visited.current.add(activeIndex);
+
+  if (Platform.OS === "web") {
+    // On the web a horizontal paging scroller full of vertical lists is a
+    // known iOS Safari trap (wrong heights, blank areas, out-of-sync pages,
+    // missed taps). Show the active page only; tabs switch it.
+    return (
+      <View className="flex-1">
+        <View className={tabBarClassName}>
+          <SwipeTabBar
+            tabs={tabs}
+            value={value}
+            onChange={onChange}
+            variant={variant}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          {pages.map((page, i) =>
+            visited.current.has(i) ? (
+              <View
+                key={tabs[i]?.key ?? String(i)}
+                style={{ flex: 1, display: i === activeIndex ? "flex" : "none" }}
+              >
+                {page}
+              </View>
+            ) : null
+          )}
+        </View>
+      </View>
+    );
+  }
   const initialPage = Math.max(
     0,
     tabs.findIndex((t) => t.key === value)
