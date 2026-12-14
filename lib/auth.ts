@@ -3,6 +3,10 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
+/** Google needs a provider set up in Supabase, so it is opt-in per build. */
+export const googleSignInEnabled =
+  process.env.EXPO_PUBLIC_GOOGLE_SIGNIN === "1";
+
 function client() {
   if (!supabase) throw new Error("Cloud sync is not configured");
   return supabase;

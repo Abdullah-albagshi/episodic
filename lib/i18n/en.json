@@ -152,5 +152,10 @@
     "hoursAgo_other": "{{count}} hours ago",
     "pending_one": "{{count}} change waiting",
     "pending_other": "{{count}} changes waiting"
+  },
+  "welcome": {
+    "title": "Welcome to Episodic",
+    "body": "Sign in or create a free account to back up your library and sync it between your phone and the web. You can also skip this and use Episodic on this device only.",
+    "skip": "Not now"
   }
 }
