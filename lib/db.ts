@@ -298,7 +298,10 @@ function createSqliteBackend(): Backend {
              ON CONFLICT(show_id, season, number) DO UPDATE SET
                title = excluded.title,
                air_date = excluded.air_date,
-               still_path = COALESCE(excluded.still_path, episodes.still_path)`,
+               still_path = COALESCE(excluded.still_path, episodes.still_path),
+               -- Fill in a watch the row doesn't have yet (e.g. re-running an
+               -- import) but never clear or overwrite one.
+               watched_at = COALESCE(episodes.watched_at, excluded.watched_at)`,
             [
               e.show_id,
               e.season,
@@ -478,6 +481,9 @@ function createWebBackend(): Backend {
           found.title = e.title;
           found.air_date = e.air_date;
           if (e.still_path != null) found.still_path = e.still_path;
+          if (found.watched_at == null && e.watched_at != null) {
+            found.watched_at = e.watched_at;
+          }
         } else {
           map.set(epKey(e), { ...e });
         }
