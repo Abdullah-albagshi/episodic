@@ -1,16 +1,20 @@
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { SectionList, Text } from "react-native";
+import { SectionList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WelcomeSignIn } from "../../components/account/WelcomeSignIn";
+import { FadeIn } from "../../components/motion";
 import {
+  Button,
   EmptyState,
   EpisodeProgressCard,
   ErrorState,
   errorMessage,
-  Loading,
+  ProgressCardSkeleton,
   ScreenTitle,
+  SectionHeader,
+  SkeletonList,
 } from "../../components/ui";
 import { useContinueWatching, useToggleEpisode } from "../../lib/queries";
 import type { ContinueItem } from "../../lib/types";
@@ -64,7 +68,7 @@ export default function HomeScreen() {
       <ScreenTitle title={t("home.title")} subtitle={t("home.subtitle")} />
       <WelcomeSignIn />
       {isLoading ? (
-        <Loading />
+        <SkeletonList count={4} render={() => <ProgressCardSkeleton />} />
       ) : isError ? (
         <ErrorState
           title={t("home.errorTitle")}
@@ -77,19 +81,26 @@ export default function HomeScreen() {
           icon="play-circle-outline"
           title={t("home.emptyTitle")}
           subtitle={t("home.emptySubtitle")}
+          action={
+            <Button
+              label={t("tabs.search")}
+              icon="search"
+              onPress={() => router.push("/search")}
+            />
+          }
         />
       ) : (
         <SectionList
           sections={sections}
           keyExtractor={(i) => String(i.show.id)}
-          contentContainerStyle={{ padding: 16, gap: 12 }}
+          contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 12 }}
           stickySectionHeadersEnabled={false}
+          showsVerticalScrollIndicator={false}
           renderSectionHeader={({ section }) => (
-            <Text className="text-muted font-semibold uppercase text-xs tracking-wide mt-2 mb-1">
-              {section.title}
-            </Text>
+            <SectionHeader title={section.title} count={section.data.length} />
           )}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
+            <FadeIn index={index}>
             <EpisodeProgressCard
               show={item.show}
               next={item.next}
@@ -102,6 +113,7 @@ export default function HomeScreen() {
                 toggleEpisode.variables?.showId === item.show.id
               }
             />
+            </FadeIn>
           )}
         />
       )}

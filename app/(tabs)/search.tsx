@@ -11,15 +11,18 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FadeIn, PressableScale } from "../../components/motion";
 import {
   EmptyState,
   ErrorState,
   errorMessage,
-  Loading,
   Poster,
+  PosterRowSkeleton,
   ScreenTitle,
+  SkeletonList,
   SwipeTabs,
 } from "../../components/ui";
+import { haptic } from "../../lib/haptics";
 import { useAddShow, useShows, useTmdbSearch } from "../../lib/queries";
 import { useHasTmdbKey } from "../../lib/store";
 import { useTapGuard } from "../../lib/tapGuard";
@@ -97,8 +100,22 @@ function SearchResults({
       />
     );
   }
+  if (!query.trim()) {
+    return (
+      <EmptyState
+        icon={mediaType === "movie" ? "film-outline" : "tv-outline"}
+        title={mediaType === "movie" ? "Find a movie" : "Find a show"}
+        subtitle="Search The Movie Database by title, then tap + to track it."
+      />
+    );
+  }
   if (isFetching && !results) {
-    return <Loading label="Searching…" />;
+    return (
+      <SkeletonList
+        count={6}
+        render={() => <PosterRowSkeleton posterWidth={64} posterHeight={96} lines={3} />}
+      />
+    );
   }
   if (results && results.length === 0 && query.trim() && !isFetching) {
     return (
@@ -116,7 +133,9 @@ function SearchResults({
       keyExtractor={(r) => `${mediaType}:${r.id}`}
       contentContainerStyle={{ padding: 16, gap: 12 }}
       keyboardShouldPersistTaps="handled"
-      renderItem={({ item }) => {
+      showsVerticalScrollIndicator={false}
+      keyboardDismissMode="on-drag"
+      renderItem={({ item, index }) => {
         const key = `${mediaType}:${item.id}`;
         const added = inLibrary.has(key);
         const isAdding =
@@ -125,14 +144,17 @@ function SearchResults({
           addShow.variables?.show.media_type === mediaType;
         const year = item.first_air_date?.slice(0, 4);
         return (
-          <View className="flex-row bg-surface rounded-2xl overflow-hidden">
-            <Pressable
+          <FadeIn index={index}>
+          <View className="flex-row bg-surface rounded-3xl overflow-hidden border border-white/5">
+            <PressableScale
               onPressIn={tap.onPressIn}
               onPress={(e) => {
                 if (!tap.wasTap(e)) return;
                 openItem(item);
               }}
-              className="flex-row flex-1 active:opacity-80"
+              scaleTo={0.98}
+              accessibilityRole="button"
+              className="flex-row flex-1"
             >
               <Poster
                 path={item.poster_path}
@@ -151,13 +173,16 @@ function SearchResults({
                   {item.overview || "No description available."}
                 </Text>
               </View>
-            </Pressable>
+            </PressableScale>
             <Pressable
               onPressIn={tap.onPressIn}
               onPress={(e) => {
                 if (added || isAdding || !tap.wasTap(e)) return;
+                haptic("success");
                 onAdd(item);
               }}
+              accessibilityRole="button"
+              accessibilityLabel={added ? `${item.name} is in your library` : `Add ${item.name}`}
               disabled={added || isAdding}
               className="items-center justify-center px-4 active:opacity-70"
             >
@@ -172,6 +197,7 @@ function SearchResults({
               )}
             </Pressable>
           </View>
+          </FadeIn>
         );
       }}
     />
@@ -182,6 +208,7 @@ export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [mediaType, setMediaType] = useState<MediaType>("tv");
+  const [focused, setFocused] = useState(false);
 
   const hasKey = useHasTmdbKey();
   const { data: shows } = useShows();
@@ -201,8 +228,12 @@ export default function SearchScreen() {
       <ScreenTitle title="Search" subtitle="Find shows and movies" />
 
       <View className="px-4 mb-3">
-        <View className="flex-row items-center bg-surface rounded-xl px-3">
-          <Ionicons name="search" size={18} color="#9a9ab0" />
+        <View
+          className={`flex-row items-center bg-surface rounded-2xl px-3 border ${
+            focused ? "border-primary/60" : "border-white/5"
+          }`}
+        >
+          <Ionicons name="search" size={18} color={focused ? "#a48bff" : "#9a9ab0"} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -213,7 +244,24 @@ export default function SearchScreen() {
             className="flex-1 text-text px-2 py-3"
             autoCorrect={false}
             returnKeyType="search"
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={{ outlineStyle: "none" } as object}
           />
+          {query ? (
+            <Pressable
+              onPress={() => {
+                setQuery("");
+                setDebounced("");
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              className="active:opacity-60"
+            >
+              <Ionicons name="close-circle" size={18} color="#6f6f88" />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 

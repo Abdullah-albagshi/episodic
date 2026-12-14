@@ -84,23 +84,37 @@ export default function RootLayout() {
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="light" />
+          {/* On wide (desktop) browsers keep the app a comfortable column. */}
+          <View
+            style={{
+              flex: 1,
+              width: "100%",
+              maxWidth: 1024,
+              alignSelf: "center",
+              backgroundColor: "#0b0b12",
+            }}
+          >
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: "#0b0b12" },
               headerTintColor: "#f2f2f7",
               headerShadowVisible: false,
               contentStyle: { backgroundColor: "#0b0b12" },
+              animation: "slide_from_right",
+              gestureEnabled: true,
+              fullScreenGestureEnabled: true,
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="show/[id]" options={{ title: "" }} />
-            <Stack.Screen name="movie/[id]" options={{ title: "" }} />
+            <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="movie/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
             <Stack.Screen
               name="import"
               options={{ title: "Import from TV Time", presentation: "modal" }}
             />
           </Stack>
+          </View>
         </QueryClientProvider>
       </I18nextProvider>
     </GestureHandlerRootView>

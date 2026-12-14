@@ -1,15 +1,18 @@
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, SectionList, Text, View } from "react-native";
+import { SectionList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FadeIn, PressableScale } from "../../components/motion";
 import {
   EmptyState,
   ErrorState,
   errorMessage,
-  Loading,
   Poster,
+  PosterRowSkeleton,
   ScreenTitle,
+  SectionHeader,
+  SkeletonList,
 } from "../../components/ui";
 import { formatShortWeekdayDate } from "../../lib/dates";
 import { useUpcoming } from "../../lib/queries";
@@ -66,6 +69,11 @@ export default function UpcomingScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: rows, isLoading, isError, error, refetch } = useUpcoming();
+  const todayYmd = useMemo(() => {
+    const n = new Date();
+    const p = (x: number) => String(x).padStart(2, "0");
+    return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`;
+  }, []);
 
   const sections = useMemo(() => {
     if (!rows) return [];
@@ -92,7 +100,11 @@ export default function UpcomingScreen() {
         subtitle={t("upcoming.subtitle")}
       />
       {isLoading ? (
-        <Loading />
+        <SkeletonList
+          count={6}
+          gap={10}
+          render={() => <PosterRowSkeleton posterWidth={60} posterHeight={88} />}
+        />
       ) : isError ? (
         <ErrorState
           title={t("upcoming.errorTitle")}
@@ -112,38 +124,59 @@ export default function UpcomingScreen() {
           keyExtractor={(r) =>
             `${r.show.id}:${r.episode.season}:${r.episode.number}`
           }
-          contentContainerStyle={{ padding: 16, gap: 12 }}
+          contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 10 }}
           stickySectionHeadersEnabled={false}
+          showsVerticalScrollIndicator={false}
           renderSectionHeader={({ section }) => (
-            <Text className="text-muted font-semibold uppercase text-xs tracking-wide mt-2 mb-1">
-              {section.title}
-            </Text>
+            <SectionHeader title={section.title} count={section.data.length} />
           )}
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/show/${item.show.id}`)}
-              className="flex-row items-center bg-surface rounded-2xl overflow-hidden active:opacity-80"
-            >
-              <Poster
-                path={item.show.poster_path}
-                size="w185"
-                title={item.show.title}
-                className="w-14 h-20"
-              />
-              <View className="flex-1 p-3">
-                <Text numberOfLines={1} className="text-text font-semibold">
-                  {item.show.title}
-                </Text>
-                <Text className="text-primary text-sm mt-0.5">
-                  S{item.episode.season} · E{item.episode.number}
-                  {item.episode.title ? ` — ${item.episode.title}` : ""}
-                </Text>
-                <Text className="text-muted text-xs mt-1">
-                  {formatShortWeekdayDate(item.episode.air_date!)}
-                </Text>
-              </View>
-            </Pressable>
-          )}
+          renderItem={({ item, index }) => {
+            const d = new Date(item.episode.air_date + "T00:00:00");
+            const today = item.episode.air_date === todayYmd;
+            return (
+              <FadeIn index={index}>
+                <PressableScale
+                  onPress={() => router.push(`/show/${item.show.id}`)}
+                  scaleTo={0.98}
+                  accessibilityRole="button"
+                  className="flex-row items-center bg-surface rounded-3xl overflow-hidden border border-white/5"
+                >
+                  <Poster
+                    path={item.show.poster_path}
+                    size="w185"
+                    title={item.show.title}
+                    className="w-[60px] h-[88px]"
+                  />
+                  <View className="flex-1 px-3 py-2">
+                    <Text numberOfLines={1} className="text-text font-bold text-[15px]">
+                      {item.show.title}
+                    </Text>
+                    <Text className="text-primary text-[13px] font-semibold mt-0.5" numberOfLines={1}>
+                      S{item.episode.season} · E{item.episode.number}
+                      {item.episode.title ? (
+                        <Text className="text-muted font-normal">{`  ${item.episode.title}`}</Text>
+                      ) : null}
+                    </Text>
+                    <Text className="text-muted text-xs mt-1">
+                      {formatShortWeekdayDate(item.episode.air_date!)}
+                    </Text>
+                  </View>
+                  <View
+                    className={`w-[52px] h-[56px] mr-3 rounded-2xl items-center justify-center ${
+                      today ? "bg-primary" : "bg-surface2"
+                    }`}
+                  >
+                    <Text className={`text-[10px] font-bold uppercase ${today ? "text-white" : "text-muted"}`}>
+                      {d.toLocaleDateString(undefined, { month: "short" })}
+                    </Text>
+                    <Text className={`text-[20px] font-extrabold ${today ? "text-white" : "text-text"}`}>
+                      {d.getDate()}
+                    </Text>
+                  </View>
+                </PressableScale>
+              </FadeIn>
+            );
+          }}
         />
       )}
     </SafeAreaView>

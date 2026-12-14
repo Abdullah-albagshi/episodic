@@ -1,24 +1,35 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, View } from "react-native";
 import {
-  useLocalSearchParams,
-  useNavigation,
-  useRouter,
-} from "expo-router";
-import { useLayoutEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+  CollapsibleDetail,
+  DetailHeroSkeletonLayout,
+} from "../../components/detail/CollapsibleDetail";
 import {
-  ShowEpisodesTab,
+  AddButton,
+  DetailHero,
+  DetailHeroSkeleton,
+  StatusButton,
+  WatchProgress,
+} from "../../components/detail/DetailHero";
+import {
+  EpisodeRow,
+  SeasonHeader,
   type EpisodeSection,
 } from "../../components/show/ShowEpisodesTab";
-import { ShowHero } from "../../components/show/ShowHero";
-import { ShowInfoTab } from "../../components/show/ShowInfoTab";
+import { InfoSkeleton, ShowInfoTab } from "../../components/show/ShowInfoTab";
 import { ShowStatusSheet } from "../../components/show/ShowStatusSheet";
 import {
-  Button,
+  EmptyState,
+  EpisodeRowSkeleton,
   ErrorState,
   errorMessage,
-  Loading,
-  SwipeTabs,
+  IconButton,
+  Skeleton,
 } from "../../components/ui";
+import { backdropUrl } from "../../lib/tmdb";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   isEpisodeReleased,
   skippedPriorInSeason,
@@ -42,16 +53,20 @@ import { confirmAction, confirmSkipEpisodes } from "../../lib/watchConfirm";
 
 type Tab = "info" | "episodes";
 
-const SHOW_TABS = [
-  { key: "info" as const, label: "Info" },
-  { key: "episodes" as const, label: "Episodes" },
-];
+type Row =
+  | { type: "season"; section: EpisodeSection }
+  | { type: "episode"; episode: Episode }
+  | { type: "info" }
+  | { type: "info-skeleton" }
+  | { type: "episode-skeleton"; i: number }
+  | { type: "episodes-error" }
+  | { type: "episodes-empty" };
 
 export default function ShowDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const showId = Number(id);
   const router = useRouter();
-  const navigation = useNavigation();
+  const { t } = useTranslation();
   const hasKey = useHasTmdbKey();
   const skipEpisodePrompt = useAppStore((s) => s.skipEpisodePrompt);
   const setSkipEpisodePrompt = useAppStore((s) => s.setSkipEpisodePrompt);
@@ -154,10 +169,6 @@ export default function ShowDetailScreen() {
   const mainEpisodes = episodes.filter((e) => e.season > 0);
   const totalWatched = mainEpisodes.filter((e) => e.watched_at != null).length;
   const totalMain = mainEpisodes.length;
-
-  useLayoutEffect(() => {
-    navigation.setOptions({ title: show?.title ?? "" });
-  }, [navigation, show?.title]);
 
   async function onToggleEpisode(e: Episode) {
     if (!inLibrary) return;
@@ -266,97 +277,232 @@ export default function ShowDetailScreen() {
     }
   }
 
+  const showTabs = useMemo(
+    () => [
+      { key: "info" as const, label: t("show.info") },
+      { key: "episodes" as const, label: t("show.episodes") },
+    ],
+    [t]
+  );
+
+  const rows: Row[] = useMemo(() => {
+    if (tab === "info") {
+      return [
+        detailLoading && !tmdbDetail ? { type: "info-skeleton" } : { type: "info" },
+      ];
+    }
+    if (episodes.length === 0) {
+      if (episodesLoading) {
+        return Array.from({ length: 8 }, (_, i) => ({
+          type: "episode-skeleton" as const,
+          i,
+        }));
+      }
+      return [{ type: episodesError ? "episodes-error" : "episodes-empty" }];
+    }
+    const out: Row[] = [];
+    for (const section of sections) {
+      out.push({ type: "season", section });
+      if (!section.collapsed) {
+        for (const episode of section.data) out.push({ type: "episode", episode });
+      }
+    }
+    return out;
+  }, [
+    tab,
+    detailLoading,
+    tmdbDetail,
+    episodes.length,
+    episodesLoading,
+    episodesError,
+    sections,
+    inLibrary,
+    hasKey,
+  ]);
+
+  const isEpisodePending = useCallback(
+    (item: Episode) =>
+      (toggleEpisode.isPending &&
+        toggleEpisode.variables?.showId === item.show_id &&
+        toggleEpisode.variables?.season === item.season &&
+        toggleEpisode.variables?.number === item.number) ||
+      (markEpisodes.isPending &&
+        markEpisodes.variables?.showId === item.show_id &&
+        !!markEpisodes.variables?.episodes.some(
+          (x) => x.season === item.season && x.number === item.number
+        )),
+    [
+      toggleEpisode.isPending,
+      toggleEpisode.variables,
+      markEpisodes.isPending,
+      markEpisodes.variables,
+    ]
+  );
+
   if (showLoading || (!dbShow && detailLoading)) {
     return (
       <View className="flex-1 bg-bg">
-        <Loading label="Loading show…" />
+        <DetailHeroSkeletonLayout>
+          <DetailHeroSkeleton withProgress={false} />
+          <View className="flex-row px-4 mt-6 gap-6">
+            <Skeleton height={16} width={44} radius={6} />
+            <Skeleton height={16} width={70} radius={6} />
+          </View>
+          <View className="mt-4">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <EpisodeRowSkeleton key={i} />
+            ))}
+          </View>
+        </DetailHeroSkeletonLayout>
+        <BackOverlay onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       </View>
     );
   }
 
-  if (!dbShow && detailError && !tmdbDetail) {
+  if (!dbShow && (detailError || !hasKey) && !tmdbDetail) {
     return (
       <View className="flex-1 bg-bg">
         <ErrorState
+          icon={hasKey ? "cloud-offline-outline" : "key-outline"}
           title="Couldn't load this show"
-          message={errorMessage(detailErr)}
-          onRetry={() => refetchDetail()}
+          message={
+            hasKey
+              ? errorMessage(detailErr)
+              : "Add a TMDB API key in You → Settings to load show details."
+          }
+          onRetry={hasKey ? () => refetchDetail() : undefined}
         />
+        <BackOverlay onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       </View>
     );
   }
 
+  const year = show?.first_air_date?.slice(0, 4);
+  const seasons = tmdbDetail?.number_of_seasons;
+
+  const hero = (
+    <DetailHero
+      posterPath={show?.poster_path ?? null}
+      title={show?.title ?? "Show"}
+      meta={[
+        year,
+        seasons ? `${seasons} Season${seasons === 1 ? "" : "s"}` : null,
+        tmdbDetail?.status,
+      ]}
+      rating={
+        tmdbDetail
+          ? { average: tmdbDetail.vote_average, count: tmdbDetail.vote_count }
+          : null
+      }
+      badge={inLibrary && show?.source === "tvtime" ? t("show.fromTvTime") : null}
+    >
+      {inLibrary && totalMain > 0 ? (
+        <WatchProgress watched={totalWatched} total={totalMain} />
+      ) : null}
+      <View className="flex-row mt-3">
+        {inLibrary && show ? (
+          <StatusButton status={show.status} onPress={() => setStatusOpen(true)} />
+        ) : (
+          <AddButton
+            label={addShow.isPending ? t("show.adding") : t("show.addToLibrary")}
+            pending={addShow.isPending}
+            disabled={!show}
+            onPress={onAdd}
+          />
+        )}
+      </View>
+    </DetailHero>
+  );
+
   return (
     <View className="flex-1 bg-bg">
-      <ShowHero
-        show={show}
-        detail={tmdbDetail}
-        inLibrary={inLibrary}
-        totalWatched={totalWatched}
-        total={totalMain}
-        onOpenStatus={() => setStatusOpen(true)}
+      <CollapsibleDetail<Row, Tab>
+        title={show?.title ?? ""}
+        backdrop={backdropUrl(tmdbDetail?.backdrop_path ?? null)}
+        hero={hero}
+        tabs={showTabs}
+        tab={tab}
+        onTabChange={setTab}
+        data={rows}
+        keyExtractor={(row, i) =>
+          row.type === "season"
+            ? `s${row.section.season}`
+            : row.type === "episode"
+              ? `e${row.episode.season}:${row.episode.number}`
+              : row.type === "episode-skeleton"
+                ? `sk${row.i}`
+                : `${row.type}${i}`
+        }
+        topBarRight={
+          inLibrary ? (
+            <IconButton
+              icon="ellipsis-horizontal"
+              label={t("show.status")}
+              onPress={() => setStatusOpen(true)}
+            />
+          ) : null
+        }
+        renderItem={({ item: row }) => {
+          switch (row.type) {
+            case "info":
+              return <ShowInfoTab detail={tmdbDetail} />;
+            case "info-skeleton":
+              return <InfoSkeleton />;
+            case "episode-skeleton":
+              return <EpisodeRowSkeleton />;
+            case "episodes-error":
+              return (
+                <ErrorState
+                  compact
+                  title="Couldn't load episodes"
+                  message={errorMessage(episodesErr)}
+                  onRetry={() => refetchEpisodes()}
+                />
+              );
+            case "episodes-empty":
+              return (
+                <EmptyState
+                  compact
+                  icon="tv-outline"
+                  title="No episodes yet"
+                  subtitle={
+                    hasKey || inLibrary
+                      ? "No episode data is available for this show."
+                      : "Add a TMDB API key in You → Settings to load episodes."
+                  }
+                />
+              );
+            case "season":
+              return (
+                <SeasonHeader
+                  section={row.section}
+                  inLibrary={inLibrary}
+                  pending={
+                    toggleSeason.isPending &&
+                    toggleSeason.variables?.showId === showId &&
+                    toggleSeason.variables?.season === row.section.season
+                  }
+                  onToggleCollapse={() =>
+                    setCollapseOverrides((prev) => ({
+                      ...prev,
+                      [row.section.season]: !row.section.collapsed,
+                    }))
+                  }
+                  onToggleSeason={() => onToggleSeason(row.section)}
+                />
+              );
+            case "episode":
+              return (
+                <EpisodeRow
+                  episode={row.episode}
+                  inLibrary={inLibrary}
+                  pending={isEpisodePending(row.episode)}
+                  onToggle={() => onToggleEpisode(row.episode)}
+                />
+              );
+          }
+        }}
       />
-      {!inLibrary ? (
-        <View className="px-4 pt-4">
-          <Button
-            label={addShow.isPending ? "Adding…" : "Add to library"}
-            icon="add"
-            onPress={onAdd}
-            disabled={addShow.isPending || !show}
-          />
-        </View>
-      ) : null}
-
-      <SwipeTabs
-        tabs={SHOW_TABS}
-        value={tab}
-        onChange={setTab}
-        tabBarClassName="mt-4"
-      >
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-          {detailLoading && !tmdbDetail ? (
-            <Loading label="Loading info…" />
-          ) : (
-            <View className="pt-4">
-              <ShowInfoTab detail={tmdbDetail} />
-            </View>
-          )}
-        </ScrollView>
-
-        <ShowEpisodesTab
-          sections={sections}
-          episodes={episodes}
-          inLibrary={inLibrary}
-          episodesLoading={episodesLoading}
-          episodesError={episodesError}
-          episodesErr={episodesErr}
-          onRetryEpisodes={() => refetchEpisodes()}
-          onToggleCollapse={(s) =>
-            setCollapseOverrides((prev) => ({
-              ...prev,
-              [s.season]: !s.collapsed,
-            }))
-          }
-          onToggleSeason={onToggleSeason}
-          onToggleEpisode={onToggleEpisode}
-          seasonPending={(season) =>
-            toggleSeason.isPending &&
-            toggleSeason.variables?.showId === showId &&
-            toggleSeason.variables?.season === season
-          }
-          episodePending={(item) =>
-            (toggleEpisode.isPending &&
-              toggleEpisode.variables?.showId === item.show_id &&
-              toggleEpisode.variables?.season === item.season &&
-              toggleEpisode.variables?.number === item.number) ||
-            (markEpisodes.isPending &&
-              markEpisodes.variables?.showId === item.show_id &&
-              !!markEpisodes.variables?.episodes.some(
-                (t) => t.season === item.season && t.number === item.number
-              ))
-          }
-        />
-      </SwipeTabs>
 
       {inLibrary && show ? (
         <ShowStatusSheet
@@ -369,6 +515,19 @@ export default function ShowDetailScreen() {
           onRemove={confirmRemove}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** Floating back button for the loading / error states (no top bar yet). */
+function BackOverlay({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{ position: "absolute", top: insets.top + 6, left: 12 }}
+    >
+      <IconButton icon="chevron-back" label="Back" onPress={onBack} />
     </View>
   );
 }

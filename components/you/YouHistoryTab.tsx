@@ -2,13 +2,16 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, SectionList, Text, View } from "react-native";
+import { FadeIn, PressableScale } from "../motion";
 import {
   EmptyState,
   EpisodeStill,
   ErrorState,
   errorMessage,
-  Loading,
   Poster,
+  PosterRowSkeleton,
+  SectionHeader,
+  SkeletonList,
 } from "../ui";
 import {
   formatDateYmd,
@@ -46,7 +49,15 @@ export function YouHistoryTab() {
     });
   }, [data, t]);
 
-  if (isLoading) return <Loading />;
+  if (isLoading)
+    return (
+      <SkeletonList
+        count={7}
+        gap={8}
+        padding={16}
+        render={() => <PosterRowSkeleton posterWidth={96} posterHeight={56} />}
+      />
+    );
   if (isError) {
     return (
       <ErrorState
@@ -77,24 +88,26 @@ export function YouHistoryTab() {
       }
       stickySectionHeadersEnabled={false}
       contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 8 }}
+      showsVerticalScrollIndicator={false}
       renderSectionHeader={({ section }) => (
-        <Text className="text-muted font-semibold uppercase text-xs tracking-wide mt-3 mb-1">
-          {section.title}
-        </Text>
+        <SectionHeader title={section.title} count={section.data.length} />
       )}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const isMovie = item.media_type === "movie";
         const ep = item.episode;
         return (
-          <Pressable
+          <FadeIn index={index}>
+          <PressableScale
             onPressIn={tap.onPressIn}
+            scaleTo={0.98}
+            accessibilityRole="button"
             onPress={(e) => {
               if (!tap.wasTap(e)) return;
               router.push(
                 isMovie ? `/movie/${item.show.id}` : `/show/${item.show.id}`
               );
             }}
-            className="flex-row items-center bg-surface rounded-2xl overflow-hidden active:opacity-80"
+            className="flex-row items-center bg-surface rounded-3xl overflow-hidden border border-white/5"
           >
             {isMovie || !ep?.still_path ? (
               <Poster
@@ -118,7 +131,8 @@ export function YouHistoryTab() {
                     }`}
               </Text>
             </View>
-          </Pressable>
+          </PressableScale>
+          </FadeIn>
         );
       }}
     />

@@ -1,5 +1,6 @@
-import { Children, useRef, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Pressable, Text, View } from "react-native";
+import { haptic } from "../../lib/haptics";
 import { SwipePage, SwipePager } from "./SwipePager";
 import type { SwipePagerHandle } from "./SwipePager.types";
 
@@ -21,20 +22,84 @@ export function SwipeTabBar<T extends string>({
   onChange: (key: T) => void;
   variant?: TabBarVariant;
 }) {
+  const index = Math.max(
+    0,
+    tabs.findIndex((t) => t.key === value)
+  );
+  const [layouts, setLayouts] = useState<Record<number, { x: number; w: number }>>({});
+  const [barWidth, setBarWidth] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const w = useRef(new Animated.Value(0)).current;
+  const ready = useRef(false);
+
+  const target =
+    variant === "segmented"
+      ? barWidth > 0
+        ? {
+            x: 4 + index * ((barWidth - 8) / tabs.length),
+            w: (barWidth - 8) / tabs.length,
+          }
+        : null
+      : layouts[index] ?? null;
+
+  useEffect(() => {
+    if (!target) return;
+    if (!ready.current) {
+      x.setValue(target.x);
+      w.setValue(target.w);
+      ready.current = true;
+      return;
+    }
+    Animated.parallel([
+      Animated.spring(x, {
+        toValue: target.x,
+        useNativeDriver: false,
+        speed: 22,
+        bounciness: 4,
+      }),
+      Animated.spring(w, {
+        toValue: target.w,
+        useNativeDriver: false,
+        speed: 22,
+        bounciness: 4,
+      }),
+    ]).start();
+  }, [target?.x, target?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const select = (key: T) => {
+    if (key !== value) haptic("selection");
+    onChange(key);
+  };
+
   if (variant === "segmented") {
     return (
-      <View className="flex-row bg-surface rounded-xl p-1">
+      <View
+        className="flex-row bg-surface rounded-2xl p-1 border border-white/5"
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+        accessibilityRole="tablist"
+      >
+        {target ? (
+          <Animated.View
+            style={{
+              position: "absolute",
+              top: 4,
+              bottom: 4,
+              left: x,
+              width: w,
+              borderRadius: 12,
+              backgroundColor: "#7c5cff",
+            }}
+          />
+        ) : null}
         {tabs.map((tab) => {
           const active = value === tab.key;
           return (
             <Pressable
               key={tab.key}
-              onPress={() => onChange(tab.key)}
+              onPress={() => select(tab.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              className={`flex-1 h-9 rounded-lg items-center justify-center ${
-                active ? "bg-primary" : ""
-              }`}
+              className="flex-1 h-9 rounded-xl items-center justify-center"
             >
               <Text
                 className={`font-semibold ${
@@ -51,23 +116,32 @@ export function SwipeTabBar<T extends string>({
   }
 
   return (
-    <View className="flex-row border-b border-border px-4 bg-bg">
-      {tabs.map((tab) => {
+    <View
+      className="flex-row border-b border-border px-4 bg-bg"
+      accessibilityRole="tablist"
+    >
+      {tabs.map((tab, i) => {
         const active = value === tab.key;
         return (
           <Pressable
             key={tab.key}
-            onPress={() => onChange(tab.key)}
+            onPress={() => select(tab.key)}
+            onLayout={(e) => {
+              const { x: lx, width } = e.nativeEvent.layout;
+              setLayouts((prev) =>
+                prev[i]?.x === lx && prev[i]?.w === width
+                  ? prev
+                  : { ...prev, [i]: { x: lx, w: width } }
+              );
+            }}
             hitSlop={8}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            className={`mr-5 pb-3 border-b-2 ${
-              active ? "border-primary" : "border-transparent"
-            }`}
+            className="mr-6 pt-1 pb-3"
           >
             <Text
-              className={`font-semibold ${
-                active ? "text-primary" : "text-muted"
+              className={`font-semibold text-[15px] ${
+                active ? "text-text" : "text-muted"
               }`}
             >
               {tab.label}
@@ -75,6 +149,19 @@ export function SwipeTabBar<T extends string>({
           </Pressable>
         );
       })}
+      {target ? (
+        <Animated.View
+          style={{
+            position: "absolute",
+            bottom: -1,
+            height: 3,
+            borderRadius: 3,
+            left: x,
+            width: w,
+            backgroundColor: "#7c5cff",
+          }}
+        />
+      ) : null}
     </View>
   );
 }

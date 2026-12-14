@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenTitle, SwipeTabs } from "../../components/ui";
 import { YouHistoryTab } from "../../components/you/YouHistoryTab";
@@ -22,9 +21,7 @@ export default function YouScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
-      <View className="px-4">
-        <ScreenTitle title={t("you.title")} subtitle={t("you.subtitle")} />
-      </View>
+      <ScreenTitle title={t("you.title")} subtitle={t("you.subtitle")} />
 
       <SwipeTabs tabs={tabs} value={tab} onChange={setTab}>
         <YouStatsTab />

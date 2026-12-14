@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { posterUrl } from "../../lib/tmdb";
+import { FadeImage } from "./FadeImage";
 
 export function Poster({
   path,
@@ -15,17 +16,11 @@ export function Poster({
 }) {
   const url = posterUrl(path, size);
   if (url) {
-    return (
-      <Image
-        source={{ uri: url }}
-        className={`bg-surface2 ${className}`}
-        resizeMode="cover"
-      />
-    );
+    return <FadeImage uri={url} className={className} />;
   }
   return (
     <View className={`bg-surface2 items-center justify-center ${className}`}>
-      <Ionicons name="tv-outline" size={24} color="#9a9ab0" />
+      <Ionicons name="film-outline" size={22} color="#6b6b85" />
       {title ? (
         <Text
           numberOfLines={2}

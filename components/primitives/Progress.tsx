@@ -1,6 +1,8 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { Animated, Text, View } from "react-native";
 import type { ShowStatus } from "../../lib/types";
+import { useAnimatedProgress } from "../motion";
 
 const STATUS_STYLES: Record<ShowStatus, string> = {
   watching: "bg-primary/20 text-primary",
@@ -25,20 +27,44 @@ export function StatusPill({ status }: { status: ShowStatus }) {
   );
 }
 
+/** Rounded progress track with an animated gradient fill. */
 export function ProgressBar({
   value,
   total,
+  height = 6,
 }: {
   value: number;
   total: number;
+  height?: number;
 }) {
-  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+  const pct = total > 0 ? Math.min(1, value / total) : 0;
+  const done = total > 0 && value >= total;
+  const v = useAnimatedProgress(pct);
   return (
-    <View className="h-1.5 bg-surface2 rounded-full overflow-hidden w-full">
-      <View
-        className="h-full rounded-full bg-primary"
-        style={{ width: `${pct}%` }}
-      />
+    <View
+      className="bg-white/10 rounded-full overflow-hidden w-full"
+      style={{ height }}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: total, now: value }}
+    >
+      <Animated.View
+        style={{
+          height: "100%",
+          borderRadius: 999,
+          overflow: "hidden",
+          width: v.interpolate({
+            inputRange: [0, 1],
+            outputRange: ["0%", "100%"],
+          }),
+        }}
+      >
+        <LinearGradient
+          colors={done ? ["#3ecf8e", "#2bb57a"] : ["#9b7bff", "#7c5cff"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
     </View>
   );
 }

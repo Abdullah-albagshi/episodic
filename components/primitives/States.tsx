@@ -1,38 +1,142 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { ReactNode, useEffect, useRef } from "react";
+import { Animated, Easing, Text, View } from "react-native";
+import { FadeIn, NATIVE_DRIVER } from "../motion";
 import { Button } from "./Button";
+
+function StateIcon({
+  icon,
+  tint,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tint: string;
+}) {
+  return (
+    <View className="items-center justify-center mb-5" style={{ width: 96, height: 96 }}>
+      <View
+        className="absolute rounded-full"
+        style={{
+          width: 96,
+          height: 96,
+          backgroundColor: tint,
+          opacity: 0.08,
+        }}
+      />
+      <View
+        className="absolute rounded-full"
+        style={{
+          width: 72,
+          height: 72,
+          backgroundColor: tint,
+          opacity: 0.12,
+        }}
+      />
+      <LinearGradient
+        colors={[`${tint}33`, `${tint}14`]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: 20,
+          alignItems: "center",
+          justifyContent: "center",
+          borderWidth: 1,
+          borderColor: `${tint}40`,
+        }}
+      >
+        <Ionicons name={icon} size={26} color={tint} />
+      </LinearGradient>
+    </View>
+  );
+}
 
 export function EmptyState({
   icon,
   title,
   subtitle,
   action,
+  compact = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle?: string;
   action?: ReactNode;
+  /** Less vertical padding, for use inside a scrolling page. */
+  compact?: boolean;
 }) {
   return (
-    <View className="items-center justify-center flex-1 px-8 py-16">
-      <View className="items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-surface">
-        <Ionicons name={icon} size={30} color="#7c5cff" />
-      </View>
-      <Text className="text-lg font-semibold text-center text-text">{title}</Text>
+    <FadeIn
+      className={`items-center justify-center px-8 ${
+        compact ? "py-10" : "flex-1 py-16"
+      }`}
+    >
+      <StateIcon icon={icon} tint="#7c5cff" />
+      <Text className="text-lg font-bold text-center text-text">{title}</Text>
       {subtitle ? (
-        <Text className="mt-1 leading-5 text-center text-muted">{subtitle}</Text>
+        <Text className="mt-1.5 leading-5 text-center text-muted max-w-xs">
+          {subtitle}
+        </Text>
       ) : null}
-      {action ? <View className="w-full max-w-xs mt-5">{action}</View> : null}
-    </View>
+      {action ? <View className="w-full max-w-xs mt-6">{action}</View> : null}
+    </FadeIn>
   );
 }
 
+/** Small brand pulse, used only where no layout-shaped skeleton fits. */
 export function Loading({ label }: { label?: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+        Animated.timing(v, {
+          toValue: 0,
+          duration: 700,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
   return (
-    <View className="items-center justify-center flex-1 py-16">
-      <ActivityIndicator color="#7c5cff" />
-      {label ? <Text className="mt-3 text-muted">{label}</Text> : null}
+    <View
+      className="items-center justify-center flex-1 py-16"
+      accessibilityRole="progressbar"
+      accessibilityLabel={label ?? "Loading"}
+    >
+      <Animated.View
+        style={{
+          opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
+          transform: [
+            { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.05] }) },
+          ],
+        }}
+      >
+        <LinearGradient
+          colors={["#7c5cff", "#ff5c8a"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 16,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name="play" size={22} color="#fff" />
+        </LinearGradient>
+      </Animated.View>
+      {label ? <Text className="mt-4 text-muted">{label}</Text> : null}
     </View>
   );
 }
@@ -44,6 +148,7 @@ export function ErrorState({
   onRetry,
   retryLabel = "Try again",
   action,
+  compact = false,
 }: {
   icon?: keyof typeof Ionicons.glyphMap;
   title?: string;
@@ -51,24 +156,34 @@ export function ErrorState({
   onRetry?: () => void;
   retryLabel?: string;
   action?: ReactNode;
+  compact?: boolean;
 }) {
   return (
-    <View className="items-center justify-center flex-1 px-8 py-16">
-      <View className="items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-accent/15">
-        <Ionicons name={icon} size={30} color="#ff5c8a" />
-      </View>
-      <Text className="text-lg font-semibold text-center text-text">{title}</Text>
+    <FadeIn
+      className={`items-center justify-center px-8 ${
+        compact ? "py-10" : "flex-1 py-16"
+      }`}
+    >
+      <StateIcon icon={icon} tint="#ff5c8a" />
+      <Text className="text-lg font-bold text-center text-text">{title}</Text>
       {message ? (
-        <Text className="mt-1 leading-5 text-center text-muted">{message}</Text>
+        <Text className="mt-1.5 leading-5 text-center text-muted max-w-xs">
+          {message}
+        </Text>
       ) : null}
       {action ? (
-        <View className="w-full max-w-xs mt-5">{action}</View>
+        <View className="w-full max-w-xs mt-6">{action}</View>
       ) : onRetry ? (
-        <View className="w-full max-w-xs mt-5">
-          <Button label={retryLabel} icon="refresh" onPress={onRetry} />
+        <View className="w-full max-w-[220px] mt-6">
+          <Button
+            label={retryLabel}
+            icon="refresh"
+            variant="surface"
+            onPress={onRetry}
+          />
         </View>
       ) : null}
-    </View>
+    </FadeIn>
   );
 }
 

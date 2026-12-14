@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   LibraryCompactRow,
@@ -10,13 +10,18 @@ import {
   LibraryGridItem,
   LibraryOptionsMenu,
 } from "../../components/library";
+import { FadeIn, PressableScale } from "../../components/motion";
 import {
+  Button,
+  CompactRowSkeleton,
   EmptyState,
   EpisodeProgressCard,
   ErrorState,
   errorMessage,
-  Loading,
+  PosterGridSkeleton,
+  ProgressCardSkeleton,
   ScreenTitle,
+  SkeletonList,
   SwipeTabs,
 } from "../../components/ui";
 import { useLibraryOverview, useToggleEpisode } from "../../lib/queries";
@@ -55,7 +60,10 @@ function LibraryList({
   markingShowId: number | null;
 }) {
   const { t } = useTranslation();
-  const numColumns = view === "grid" ? 4 : 1;
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const gridColumns = width < 520 ? 3 : width < 820 ? 4 : 6;
+  const numColumns = view === "grid" ? gridColumns : 1;
 
   if (isError && allEntries.length === 0) {
     return (
@@ -67,7 +75,14 @@ function LibraryList({
       />
     );
   }
-  if (isLoading) return <Loading />;
+  if (isLoading) {
+    if (view === "grid") return <PosterGridSkeleton columns={gridColumns} rows={4} />;
+    if (view === "compact")
+      return (
+        <SkeletonList count={9} gap={0} padding={16} render={() => <CompactRowSkeleton />} />
+      );
+    return <SkeletonList count={4} render={() => <ProgressCardSkeleton />} />;
+  }
   if (entries.length === 0) {
     return (
       <EmptyState
@@ -82,13 +97,23 @@ function LibraryList({
             ? t("library.emptySubtitle")
             : t("library.emptyFilterSubtitle")
         }
+        action={
+          allEntries.length === 0 ? (
+            <Button
+              label={t("tabs.search")}
+              icon="search"
+              onPress={() => router.push("/search")}
+            />
+          ) : undefined
+        }
       />
     );
   }
 
   return (
     <FlatList
-      key={view}
+      key={`${view}:${numColumns}`}
+      showsVerticalScrollIndicator={false}
       data={entries}
       numColumns={numColumns}
       keyExtractor={(e) => `${e.show.media_type ?? "tv"}:${e.show.id}`}
@@ -102,12 +127,13 @@ function LibraryList({
             ? { padding: 16, gap: 12 }
             : { paddingHorizontal: 16, paddingVertical: 4 }
       }
-      renderItem={({ item: entry }) => {
+      renderItem={({ item: entry, index }) => {
         switch (view) {
           case "grid":
             return (
               <LibraryGridItem
                 entry={entry}
+                columns={numColumns}
                 onPress={() => onOpen(entry)}
               />
             );
@@ -121,6 +147,7 @@ function LibraryList({
           case "list":
           default:
             return (
+              <FadeIn index={index}>
               <EpisodeProgressCard
                 show={entry.show}
                 next={entry.next}
@@ -132,6 +159,7 @@ function LibraryList({
                 }
                 marking={markingShowId === entry.show.id}
               />
+              </FadeIn>
             );
         }
       }}
@@ -234,9 +262,11 @@ export default function LibraryScreen() {
       <ScreenTitle title={t("library.title")} subtitle={t("library.subtitle")} />
 
       <View className="flex-row items-center justify-between px-4 mb-3">
-        <Pressable
+        <PressableScale
           onPress={() => setFilterOpen(true)}
-          className="flex-row items-center gap-2 h-9 pl-3 pr-2.5 rounded-full bg-surface active:opacity-70"
+          hapticKind="selection"
+          accessibilityRole="button"
+          className="flex-row items-center gap-2 h-9 pl-3 pr-2.5 rounded-full bg-surface border border-white/5"
         >
           <Ionicons name="options-outline" size={16} color="#f2f2f7" />
           <Text className="text-text font-medium">
@@ -244,7 +274,7 @@ export default function LibraryScreen() {
             {counts[filter] > 0 ? ` · ${counts[filter]}` : ""}
           </Text>
           <Ionicons name="chevron-down" size={14} color="#9a9ab0" />
-        </Pressable>
+        </PressableScale>
         <LibraryOptionsMenu value={view} onChange={setView} />
       </View>
 

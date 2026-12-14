@@ -30,7 +30,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <View className="bg-surface rounded-2xl p-4 mb-4">
+    <View className="bg-surface rounded-3xl p-4 mb-4 border border-white/5">
       <Text className="text-text font-semibold mb-3">{title}</Text>
       {children}
     </View>
