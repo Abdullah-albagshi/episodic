@@ -14,7 +14,7 @@ Runs on **iOS, Android, and the web** from one codebase.
 - **Upcoming** — episodes with future air dates for the shows you follow.
 - **Import from TV Time** — dry-run preview, parallel import with cancel, and manual TMDB rematch for unmatched titles.
 - **Backup & restore** — export your whole library to JSON so you're never locked in again.
-- **Installable builds** — EAS profiles for Android APK / App Bundle and iOS builds (`eas.json`).
+- **Installable everywhere, free** — installable offline web app for iPhone and Android, plus an Android APK built by GitHub Actions or EAS.
 
 ## Tech stack
 
@@ -56,30 +56,55 @@ TV Time deletes all personal data after **July 15, 2026** — export yours now, 
 4. Tap **Import for real**. Matching runs in parallel; you can **Cancel** mid-import (already-imported items are kept).
 5. For any **Shows/Movies not found**, tap **Rematch**, search TMDB, and pick the correct title — watched history from the export is applied automatically.
 
-## Installable builds (EAS)
+## Install on your phone (free)
 
-Episodic can be packaged as a real Android APK / iOS build with [EAS Build](https://docs.expo.dev/build/introduction/). Config lives in `eas.json`.
+One codebase, three ways to install. None of them cost anything.
+
+### 1. Installable web app (iPhone and Android)
+
+The web build is an installable web app (PWA): it has a home-screen icon, opens full screen, and works offline once loaded.
 
 ```bash
-# one-time: Expo account + link this project
-npm i -g eas-cli
-eas login
-eas init          # creates an Expo project and writes the projectId into app.json
-
-# internal/test APK (Android) or ad-hoc build (iOS)
-npm run build:android
-npm run build:ios
-
-# store-ready
-npm run build:android:prod
-npm run build:ios:prod
+npm run export:web   # static site in dist/
+npm run serve:web    # preview dist/ locally
 ```
 
-- **preview** profile → Android APK you can sideload; iOS internal distribution.
-- **production** profile → Android App Bundle / iOS App Store build.
-- Bump `expo.version`, `android.versionCode`, and `ios.buildNumber` in `app.json` before each store release.
+Host `dist/` on any static host over HTTPS. The host needs one rule: **serve `index.html` for any path that isn't a file** (single-page app fallback), so deep links like `/show/123` work. Don't cache `sw.js` and `index.html` for long (`Cache-Control: no-cache`); everything under `/_expo/static/` is content-hashed and can be cached forever.
 
-You need an Expo account. iOS device builds also need an Apple Developer account when you distribute outside Expo Go.
+Then on the phone:
+
+- **iPhone (Safari):** Share → **Add to Home Screen**.
+- **Android (Chrome):** menu → **Install app**, or use **You → Settings → Install app**.
+
+How it works: `public/index.html` (HTML template with the iOS meta tags), `public/manifest.webmanifest` (name, colors, icons), and `public/sw.js` (service worker: network-first for the page, cache-first for hashed bundles, TMDB requests untouched). The worker is not registered on `localhost`, so `npm run web` never serves stale code. Data stays in the browser's `localStorage`; the app asks the browser to keep it persistent, and an installed home-screen app is not subject to Safari's 7-day cleanup. Use **Export backup** to move data between the browser and the native app.
+
+### 2. Android APK
+
+**Easiest, no accounts:** every push to `main` (and every PR touching app code) runs the **Android APK** GitHub Actions workflow (`.github/workflows/android-apk.yml`). Open the run on GitHub, download the APK from **Artifacts**, and open it on your phone (allow "install unknown apps" once). You can also start it by hand from the Actions tab → Android APK → Run workflow.
+
+**With EAS (Expo's free build service):**
+
+```bash
+npm i -g eas-cli
+eas login         # free Expo account
+eas init          # one time: writes the projectId into app.json — commit it
+npm run build:android   # "preview" profile → APK download link
+```
+
+**On your own computer** (needs Android Studio / Android SDK and JDK 17):
+
+```bash
+npm run android:apk:local
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+The GitHub and local builds are signed with Expo's template debug key. That's fine for your own phones and lets each new APK install over the old one. Google Play needs a proper upload key: use `npm run build:android:prod` (EAS manages the key) and a one-time $25 Play Console account.
+
+`android/` and `ios/` are generated from `app.json` by `expo prebuild` and are not committed. App icon, adaptive icon and splash live in `assets/`.
+
+### 3. iPhone native app (later, paid)
+
+The same code builds for iOS. When you have an Apple Developer account ($99/year): `npm run build:ios` (ad-hoc) or `npm run build:ios:prod` (App Store, then review). Bump `expo.version`, `android.versionCode` and `ios.buildNumber` in `app.json` before each store release.
 
 ## Project structure
 
@@ -104,6 +129,8 @@ lib/
   export.ts            # JSON backup / restore
   import/tvtime.ts     # TV Time CSV parser + import
   types.ts             # Shared types
+public/                # Web app shell: index.html, manifest, service worker, icons
+assets/                # App icon, Android adaptive icon, splash
 global.css             # Tailwind entry (NativeWind)
 tailwind.config.js     # Theme
 ```
@@ -114,4 +141,4 @@ Everything stays on your device. The only network calls are to TMDB (for search,
 
 ## Roadmap (not in v1)
 
-Cloud sync across devices, movies, ratings/notes, home-screen widgets, new-episode notifications, and Trakt/TVmaze import.
+Cloud sync across devices, ratings/notes, home-screen widgets, new-episode notifications, and Trakt/TVmaze import.

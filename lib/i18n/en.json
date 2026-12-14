@@ -92,6 +92,11 @@
     "restoring": "Restoring…",
     "dangerTitle": "Danger zone",
     "clearAll": "Clear all data",
+    "installTitle": "Install app",
+    "installHint": "Add Episodic to your home screen. It opens full screen and works offline.",
+    "installButton": "Install Episodic",
+    "installIosHint": "In Safari, tap the Share button, then \"Add to Home Screen\".",
+    "installDone": "Episodic is installed on this device.",
     "footer": "Episodic · local-first TV tracker",
     "backupRestored": "Backup restored",
     "dataCleared": "All data cleared"
