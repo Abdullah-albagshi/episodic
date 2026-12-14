@@ -83,3 +83,8 @@ create policy "own episodes" on public.episodes for all to authenticated
 drop policy if exists "own settings" on public.settings;
 create policy "own settings" on public.settings for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- Newer Supabase projects don't grant API roles access to new tables, so do it
+-- explicitly. RLS above still limits every account to its own rows.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.shows, public.episodes, public.settings to authenticated;
