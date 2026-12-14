@@ -14,8 +14,7 @@
     "build:ios:prod": "eas build --platform ios --profile production",
     "export:web": "expo export -p web && node scripts/fix-web-assets.mjs",
     "serve:web": "expo serve",
-    "android:apk:local": "expo prebuild -p android --clean && cd android && ./gradlew assembleRelease",
-    "deploy:web": "npm run export:web && npx wrangler@4 pages deploy dist"
+    "android:apk:local": "expo prebuild -p android --clean && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

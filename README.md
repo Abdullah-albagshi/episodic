@@ -128,12 +128,10 @@ Sign-in and sync use [Supabase](https://supabase.com) (free plan: 500 MB databas
 
 ## Deploy the web app (Vercel, free)
 
-The web build is static files, hosted on [Vercel](https://vercel.com)'s free Hobby plan. [`vercel.json`](vercel.json) holds the build command (`npm run export:web`, which runs `expo export -p web` and then moves the icon fonts out of an `assets/node_modules` folder that hosts refuse to upload), the output folder (`dist`), the fallback of unknown paths to `index.html`, and cache headers: `index.html` and the service worker are never cached, so each deploy shows up on the next launch, and hashed bundles are cached for a year.
+The web build is static files, hosted on [Vercel](https://vercel.com)'s free Hobby plan. [`vercel.json`](vercel.json) holds the build command (`npm run export:web`, which runs `expo export -p web` and then moves the icon fonts out of an `assets/node_modules` folder that Vercel skips on upload), the output folder (`dist`), the fallback of unknown paths to `index.html`, and cache headers: `index.html` and the service worker are never cached, so each deploy shows up on the next launch, and hashed bundles are cached for a year.
 
 - **From GitHub (recommended):** in Vercel, **Add New → Project**, import this repo, and deploy. No settings or environment variables are needed; the Supabase settings come from `.env.production`. Every push to `main` deploys, and pull requests get preview URLs.
 - After the first deploy, set the `*.vercel.app` address (or your own domain) as the Site URL in Supabase, and add `https://<address>/**` to its redirect URLs.
-
-Cloudflare Pages also works (`wrangler.toml`, `public/_headers`, `npm run deploy:web`), but `*.pages.dev` addresses were unreachable from some networks in Saudi Arabia, so Vercel is the main host.
 
 ## Project structure
 

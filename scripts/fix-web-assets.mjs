@@ -2,8 +2,8 @@
 // (icon fonts from @expo/vector-icons, images from packages) to
 // dist/assets/vendor, and rewrites the references in the build.
 //
-// Vercel and Cloudflare Pages skip any folder named node_modules when they
-// upload the build, so without this the icon fonts 404 and icons render blank.
+// Vercel skips any folder named node_modules when it
+// uploads the build, so without this the icon fonts 404 and icons render blank.
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
