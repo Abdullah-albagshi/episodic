@@ -21,7 +21,7 @@ import {
   SwipeTabs,
 } from "../../components/ui";
 import { useAddShow, useShows, useTmdbSearch } from "../../lib/queries";
-import { useAppStore } from "../../lib/store";
+import { useHasTmdbKey } from "../../lib/store";
 import { useTapGuard } from "../../lib/tapGuard";
 import type { TmdbSearchResult } from "../../lib/tmdb";
 import type { MediaType, Show } from "../../lib/types";
@@ -183,7 +183,7 @@ export default function SearchScreen() {
   const [debounced, setDebounced] = useState("");
   const [mediaType, setMediaType] = useState<MediaType>("tv");
 
-  const hasKey = !!useAppStore((s) => s.apiKey);
+  const hasKey = useHasTmdbKey();
   const { data: shows } = useShows();
   const inLibrary = useMemo(
     () =>

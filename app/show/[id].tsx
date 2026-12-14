@@ -36,7 +36,7 @@ import {
   useTmdbEpisodes,
   useTmdbShowDetail,
 } from "../../lib/queries";
-import { useAppStore } from "../../lib/store";
+import { useAppStore, useHasTmdbKey } from "../../lib/store";
 import type { Episode, Show, ShowStatus } from "../../lib/types";
 import { confirmAction, confirmSkipEpisodes } from "../../lib/watchConfirm";
 
@@ -52,7 +52,7 @@ export default function ShowDetailScreen() {
   const showId = Number(id);
   const router = useRouter();
   const navigation = useNavigation();
-  const hasKey = !!useAppStore((s) => s.apiKey);
+  const hasKey = useHasTmdbKey();
   const skipEpisodePrompt = useAppStore((s) => s.skipEpisodePrompt);
   const setSkipEpisodePrompt = useAppStore((s) => s.setSkipEpisodePrompt);
 

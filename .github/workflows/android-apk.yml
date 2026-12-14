@@ -28,6 +28,10 @@ jobs:
     timeout-minutes: 60
     # Cloud sync settings (Supabase URL + publishable key) come from the
     # committed .env.production, which Expo reads for release builds.
+    # Shared TMDB key: add it under Settings > Secrets and variables >
+    # Actions > Secrets as TMDB_API_KEY. Without it, users enter their own.
+    env:
+      EXPO_PUBLIC_TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 

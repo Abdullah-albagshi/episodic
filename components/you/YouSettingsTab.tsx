@@ -19,7 +19,7 @@ import {
   useRestoreBackup,
 } from "../../lib/queries";
 import { useInstallPrompt } from "../../lib/pwa";
-import { useAppStore } from "../../lib/store";
+import { useAppStore, hasBuiltInTmdbKey } from "../../lib/store";
 import { YouAccountCard } from "./YouAccountCard";
 
 function Card({
@@ -203,12 +203,16 @@ export function YouSettingsTab() {
 
       <Card title={t("you.tmdbTitle")}>
         <Text className="text-muted text-sm mb-3 leading-5">
-          {t("you.tmdbHint")}
+          {hasBuiltInTmdbKey ? t("you.tmdbHintBuiltIn") : t("you.tmdbHint")}
         </Text>
         <TextInput
           value={key}
           onChangeText={setKey}
-          placeholder={t("you.tmdbPlaceholder")}
+          placeholder={
+            hasBuiltInTmdbKey
+              ? t("you.tmdbPlaceholderOptional")
+              : t("you.tmdbPlaceholder")
+          }
           placeholderTextColor="#9a9ab0"
           secureTextEntry
           autoCapitalize="none"
