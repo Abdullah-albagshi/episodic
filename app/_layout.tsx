@@ -10,10 +10,19 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nextProvider } from "react-i18next";
 import { ErrorState, errorMessage, Loading } from "../components/ui";
 import { initDb } from "../lib/db";
-import i18n, { initI18n } from "../lib/i18n";
+import i18n, { initI18n, setAppLocale } from "../lib/i18n";
 import { queryClient } from "../lib/queries";
 import { LOCALE_SETTING, useAppStore } from "../lib/store";
 import { getSetting } from "../lib/db";
+import { startSync } from "../lib/sync";
+
+/** Pulled cloud changes: refresh every query and re-read settings. */
+async function onRemoteChange() {
+  await useAppStore.getState().hydrate();
+  const locale = useAppStore.getState().locale;
+  if (i18n.language !== locale) await setAppLocale(locale);
+  await queryClient.invalidateQueries();
+}
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -28,6 +37,10 @@ export default function RootLayout() {
       const savedLocale = await getSetting(LOCALE_SETTING);
       await initI18n(savedLocale);
       await hydrate();
+      // Cloud sync is optional; a failure here must not block the app.
+      startSync(() => {
+        onRemoteChange().catch((e) => console.warn("Refresh failed", e));
+      }).catch((e) => console.warn("Sync start failed", e));
     } catch (e) {
       console.warn("Startup failed", e);
       setInitError(e);
@@ -82,6 +95,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="show/[id]" options={{ title: "" }} />
             <Stack.Screen name="movie/[id]" options={{ title: "" }} />
+            <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
             <Stack.Screen
               name="import"
               options={{ title: "Import from TV Time", presentation: "modal" }}

@@ -127,5 +127,30 @@
     "tryAgain": "Try again",
     "cancel": "Cancel",
     "loading": "Loading…"
+  },
+  "account": {
+    "title": "Account & sync",
+    "hint": "Sign in to back up your library to the cloud and keep it in sync across your phone and the web app. Everything still works offline.",
+    "notConfigured": "Cloud sync isn't set up in this build. Your library is stored on this device only.",
+    "google": "Continue with Google",
+    "email": "Email",
+    "password": "Password (6+ characters)",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "checkEmail": "Check your email to confirm your account, then sign in.",
+    "signOut": "Sign out",
+    "signedOutNote": "Signing out keeps your library on this device. It stops syncing until you sign in again.",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "syncFailed": "Sync failed",
+    "notSyncedYet": "Not synced yet",
+    "syncedAgo": "Synced {{when}}",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} minute ago",
+    "minutesAgo_other": "{{count}} minutes ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "pending_one": "{{count}} change waiting",
+    "pending_other": "{{count}} changes waiting"
   }
 }
