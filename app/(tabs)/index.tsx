@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionList, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WelcomeSignIn } from "../../components/account/WelcomeSignIn";
 import {
   EmptyState,
   EpisodeProgressCard,
@@ -61,6 +62,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={["top"]}>
       <ScreenTitle title={t("home.title")} subtitle={t("home.subtitle")} />
+      <WelcomeSignIn />
       {isLoading ? (
         <Loading />
       ) : isError ? (
