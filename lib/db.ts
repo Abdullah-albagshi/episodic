@@ -74,7 +74,19 @@ interface Backend {
     watched: boolean
   ): Promise<void>;
   allEpisodes(): Promise<Episode[]>;
+  getAllSettings(): Promise<Record<string, string>>;
   clearAll(): Promise<void>;
+  /** Write rows exactly as given (used by cloud sync; never re-marked dirty). */
+  applyRemote(changes: RemoteChanges): Promise<void>;
+}
+
+/** Rows pulled from the cloud, applied verbatim to local storage. */
+export interface RemoteChanges {
+  shows: Show[];
+  deletedShows: { id: number; media_type: MediaType }[];
+  episodes: Episode[];
+  deletedEpisodes: { show_id: number; season: number; number: number }[];
+  settings: Record<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,11 +349,73 @@ function createSqliteBackend(): Backend {
       return d.getAllAsync("SELECT * FROM episodes ORDER BY show_id, season, number");
     },
 
+    async getAllSettings() {
+      const d = await db();
+      const rows: { key: string; value: string | null }[] = await d.getAllAsync(
+        "SELECT key, value FROM settings"
+      );
+      const out: Record<string, string> = {};
+      for (const r of rows) if (r.value != null) out[r.key] = r.value;
+      return out;
+    },
+
     async clearAll() {
       const d = await db();
       await d.execAsync(
         "DELETE FROM episodes; DELETE FROM shows; DELETE FROM settings;"
       );
+    },
+
+    async applyRemote(c) {
+      const d = await db();
+      await d.withTransactionAsync(async () => {
+        for (const x of c.deletedShows) {
+          if (x.media_type === "tv") {
+            await d.runAsync("DELETE FROM episodes WHERE show_id = ?", [x.id]);
+          }
+          await d.runAsync(
+            "DELETE FROM shows WHERE id = ? AND media_type = ?",
+            [x.id, x.media_type]
+          );
+        }
+        for (const sh of c.shows) {
+          await d.runAsync(
+            `INSERT OR REPLACE INTO shows (media_type, id, title, poster_path, overview, first_air_date, status, added_at, source, watched_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              sh.media_type,
+              sh.id,
+              sh.title,
+              sh.poster_path,
+              sh.overview,
+              sh.first_air_date,
+              sh.status,
+              sh.added_at,
+              sh.source,
+              sh.watched_at,
+            ]
+          );
+        }
+        for (const e of c.deletedEpisodes) {
+          await d.runAsync(
+            "DELETE FROM episodes WHERE show_id = ? AND season = ? AND number = ?",
+            [e.show_id, e.season, e.number]
+          );
+        }
+        for (const e of c.episodes) {
+          await d.runAsync(
+            `INSERT OR REPLACE INTO episodes (show_id, season, number, title, air_date, watched_at, still_path)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [e.show_id, e.season, e.number, e.title, e.air_date, e.watched_at, e.still_path ?? null]
+          );
+        }
+        for (const [k, v] of Object.entries(c.settings)) {
+          await d.runAsync(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [k, v]
+          );
+        }
+      });
     },
   };
 }
@@ -519,8 +593,33 @@ function createWebBackend(): Backend {
       );
     },
 
+    async getAllSettings() {
+      return { ...read().settings };
+    },
+
     async clearAll() {
       write({ shows: [], episodes: [], settings: {} });
+    },
+
+    async applyRemote(c) {
+      const s = read();
+      const showKey = (x: { id: number; media_type?: MediaType }) =>
+        `${x.media_type ?? "tv"}:${x.id}`;
+      const shows = new Map(s.shows.map((x) => [showKey(x), x]));
+      const eps = new Map(s.episodes.map((e) => [epKey(e), e]));
+      for (const x of c.deletedShows) {
+        shows.delete(showKey(x));
+        if (x.media_type === "tv") {
+          for (const [k, e] of eps) if (e.show_id === x.id) eps.delete(k);
+        }
+      }
+      for (const sh of c.shows) shows.set(showKey(sh), { ...sh });
+      for (const e of c.deletedEpisodes) eps.delete(epKey(e));
+      for (const e of c.episodes) eps.set(epKey(e), { ...e });
+      s.shows = [...shows.values()];
+      s.episodes = [...eps.values()];
+      Object.assign(s.settings, c.settings);
+      write(s);
     },
   };
 }
@@ -529,8 +628,99 @@ function createWebBackend(): Backend {
 // Public API
 // ---------------------------------------------------------------------------
 
-const backend: Backend =
+const rawBackend: Backend =
   Platform.OS === "web" ? createWebBackend() : createSqliteBackend();
+
+// ---------------------------------------------------------------------------
+// Change tracking (for cloud sync)
+// ---------------------------------------------------------------------------
+
+/**
+ * A local change, described at the granularity sync needs to push it:
+ *  - show:<media_type>:<id>       one show/movie row (or its deletion)
+ *  - ep:<show_id>:<season>:<num>  one episode
+ *  - season:<show_id>:<season>    every episode of a season
+ *  - eps:<show_id>                every episode of a show
+ *  - setting:<key>                one setting
+ *  - all                          everything (after "clear all data")
+ */
+export type ChangeKey = string;
+
+let changeListener: ((keys: ChangeKey[]) => void) | null = null;
+/** Writes made before sync attached (e.g. startup reconciliation). */
+let earlyChanges = new Set<ChangeKey>();
+
+/** Called by the sync engine to learn about local writes. */
+export function setChangeListener(fn: ((keys: ChangeKey[]) => void) | null) {
+  changeListener = fn;
+  if (fn && earlyChanges.size) {
+    const keys = [...earlyChanges];
+    earlyChanges = new Set();
+    fn(keys);
+  }
+}
+
+function changed(...keys: ChangeKey[]) {
+  if (!keys.length) return;
+  if (changeListener) changeListener(keys);
+  else for (const k of keys) earlyChanges.add(k);
+}
+
+/** Wraps a backend so every write reports what it touched. */
+function tracked(b: Backend): Backend {
+  return {
+    ...b,
+    async setSetting(key, value) {
+      await b.setSetting(key, value);
+      changed(`setting:${key}`);
+    },
+    async upsertShow(show) {
+      await b.upsertShow(show);
+      changed(`show:${show.media_type ?? "tv"}:${show.id}`);
+    },
+    async setShowStatus(id, status, mediaType = "tv") {
+      await b.setShowStatus(id, status, mediaType);
+      changed(`show:${mediaType}:${id}`);
+    },
+    async setMovieWatched(id, watched, mediaType = "movie") {
+      await b.setMovieWatched(id, watched, mediaType);
+      changed(`show:${mediaType}:${id}`);
+    },
+    async removeShow(id, mediaType = "tv") {
+      await b.removeShow(id, mediaType);
+      changed(`show:${mediaType}:${id}`);
+    },
+    async upsertEpisodes(episodes) {
+      await b.upsertEpisodes(episodes);
+      changed(...[...new Set(episodes.map((e) => `eps:${e.show_id}`))]);
+    },
+    async setEpisodeWatched(showId, season, number, watched) {
+      await b.setEpisodeWatched(showId, season, number, watched);
+      changed(`ep:${showId}:${season}:${number}`);
+    },
+    async setSeasonWatched(showId, season, watched) {
+      await b.setSeasonWatched(showId, season, watched);
+      changed(`season:${showId}:${season}`);
+    },
+    async clearAll() {
+      await b.clearAll();
+      changed("all");
+    },
+  };
+}
+
+const backend: Backend = tracked(rawBackend);
+
+/** Untracked access for the sync engine: reads, and applying pulled rows. */
+export const syncStore = {
+  getShows: () => rawBackend.getShows(),
+  getShow: (id: number, mediaType: MediaType) => rawBackend.getShow(id, mediaType),
+  getEpisodes: (showId: number) => rawBackend.getEpisodes(showId),
+  allEpisodes: () => rawBackend.allEpisodes(),
+  getSetting: (key: string) => rawBackend.getSetting(key),
+  getAllSettings: () => rawBackend.getAllSettings(),
+  applyRemote: (c: RemoteChanges) => rawBackend.applyRemote(c),
+};
 
 let initPromise: Promise<void> | null = null;
 

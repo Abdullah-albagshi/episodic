@@ -20,6 +20,7 @@ import {
 } from "../../lib/queries";
 import { useInstallPrompt } from "../../lib/pwa";
 import { useAppStore } from "../../lib/store";
+import { YouAccountCard } from "./YouAccountCard";
 
 function Card({
   title,
@@ -140,6 +141,8 @@ export function YouSettingsTab() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8 }}>
+      <YouAccountCard />
+
       <Card title={t("you.language")}>
         <Text className="text-muted text-sm mb-3 leading-5">
           {t("you.languageHint")}

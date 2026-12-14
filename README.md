@@ -106,6 +106,35 @@ The GitHub and local builds are signed with Expo's template debug key. That's fi
 
 The same code builds for iOS. When you have an Apple Developer account ($99/year): `npm run build:ios` (ad-hoc) or `npm run build:ios:prod` (App Store, then review). Bump `expo.version`, `android.versionCode` and `ios.buildNumber` in `app.json` before each store release.
 
+## Accounts and cloud sync (optional, free)
+
+Sign-in and sync use [Supabase](https://supabase.com) (free plan: 500 MB database, 50,000 users). The app stays **offline-first**: your phone or browser keeps the full library, every change is queued locally, and it syncs when you're online and signed in. Without Supabase settings the app runs local-only, exactly as before.
+
+**One-time setup**
+
+1. Create a free project at [supabase.com/dashboard](https://supabase.com/dashboard).
+2. In **SQL Editor**, run [`supabase/migrations/20261214000000_sync.sql`](supabase/migrations/20261214000000_sync.sql). It creates the `shows`, `episodes` and `settings` tables, locked to each user with row-level security.
+3. In **Project Settings → API**, copy the project URL and the anon (publishable) key. Put them in `.env.local` (see [`.env.example`](.env.example)), and in the same-named variables wherever you build: Cloudflare Pages, GitHub Actions variables (for the APK), or EAS.
+4. In **Authentication → URL Configuration**, set the Site URL to your web app's address and add `episodic://auth-callback` to the redirect URLs.
+5. Optional, Google sign-in: create an OAuth client in Google Cloud and enable the Google provider under **Authentication → Sign In / Providers**. Email and password sign-in works without this step.
+
+**How sync behaves**
+
+- Sign in under **You → Settings → Account & sync**. The first time an account is used on a device, local and cloud data are merged: anything only on the device is uploaded, anything only in the cloud is downloaded, and an episode watched on either side stays watched. Your TV Time import and existing library carry over this way.
+- After that, changes sync a couple of seconds after you make them, when the app comes back to the foreground, and every 5 minutes. The last device to sync a change wins.
+- Signing out keeps the library on the device. **Clear all data** while signed in also clears the cloud copy.
+- The TMDB key is synced as a setting, so you only enter it once per account.
+- A free Supabase project pauses after a week without any requests. The app keeps working offline, and you can restore the project from the dashboard.
+
+## Deploy the web app (Cloudflare Pages, free)
+
+The web build is static files, so it runs on [Cloudflare Pages](https://pages.cloudflare.com) for free with no bandwidth limit.
+
+- **From GitHub (recommended):** in the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick this repo. Use the build command `npx expo export -p web` and the output directory `dist`, and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as environment variables. Every push to `main` deploys, and pull requests get preview URLs.
+- **From your machine:** `npm run deploy:web` (logs in to Cloudflare through `wrangler` the first time).
+
+`public/_headers` keeps `index.html` and the service worker uncached so each deploy shows up on the next launch, and caches the hashed bundles for a year. Unknown paths fall back to `index.html` automatically, because the build has no `404.html`. After deploying, add the `*.pages.dev` address (or your own domain) as the Site URL in Supabase.
+
 ## Project structure
 
 ```
@@ -125,11 +154,15 @@ lib/
   db.ts                # Storage layer (SQLite / web) + high-level queries
   queries.ts           # React Query client + query/mutation hooks
   store.ts             # Zustand store (API key, library filter)
+  supabase.ts          # Supabase client (null when not configured)
+  auth.ts              # Email/password and Google sign-in
+  sync.ts              # Offline-first sync: outbox, push, pull, first-login merge
   tmdb.ts              # TMDB client
   export.ts            # JSON backup / restore
   import/tvtime.ts     # TV Time CSV parser + import
   types.ts             # Shared types
 public/                # Web app shell: index.html, manifest, service worker, icons
+supabase/migrations/   # Cloud database schema + row-level security
 assets/                # App icon, Android adaptive icon, splash
 global.css             # Tailwind entry (NativeWind)
 tailwind.config.js     # Theme
@@ -137,8 +170,8 @@ tailwind.config.js     # Theme
 
 ## Data & privacy
 
-Everything stays on your device. The only network calls are to TMDB (for search, posters, and episode lists) using the API key you provide. Use **Settings → Export backup** to keep a portable copy of your data.
+Your library lives on your device. If you sign in, it is also stored in your own Supabase project, where row-level security means each account can only read its own rows. Other network calls go to TMDB (for search, posters, and episode lists) using the API key you provide. Use **Settings → Export backup** to keep a portable copy of your data.
 
 ## Roadmap (not in v1)
 
-Cloud sync across devices, ratings/notes, home-screen widgets, new-episode notifications, and Trakt/TVmaze import.
+Realtime sync, ratings/notes, home-screen widgets, new-episode notifications, and Trakt/TVmaze import.

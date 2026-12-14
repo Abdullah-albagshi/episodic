@@ -14,11 +14,13 @@
     "build:ios:prod": "eas build --platform ios --profile production",
     "export:web": "expo export -p web",
     "serve:web": "expo serve",
-    "android:apk:local": "expo prebuild -p android --clean && cd android && ./gradlew assembleRelease"
+    "android:apk:local": "expo prebuild -p android --clean && cd android && ./gradlew assembleRelease",
+    "deploy:web": "expo export -p web && npx wrangler@4 pages deploy dist"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
     "@expo/vector-icons": "^15.0.3",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.101.2",
     "babel-preset-expo": "~54.0.10",
     "expo": "~54.0.36",
@@ -35,6 +37,7 @@
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",
     "expo-system-ui": "~6.0.9",
+    "expo-web-browser": "~15.0.11",
     "i18next": "^26.3.6",
     "jszip": "^3.10.1",
     "nativewind": "4.1.23",
@@ -47,6 +50,7 @@
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
+    "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.0",
     "react-native-worklets": "0.5.1",
     "zustand": "^5.0.14"
