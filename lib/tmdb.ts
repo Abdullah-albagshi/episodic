@@ -134,6 +134,37 @@ export async function findShowByTvdbId(
   return data.tv_results?.[0] ?? null;
 }
 
+/** Where a TheTVDB episode lives on TMDB (show + season/episode numbers). */
+export interface TmdbEpisodeRef {
+  showId: number;
+  season: number;
+  number: number;
+}
+
+/**
+ * Resolve a single TheTVDB episode id (TV Time's `ep_id`) to TMDB's own
+ * season/episode numbering via `/find`. This is what lets the importer cope
+ * with shows whose seasons are split differently on TMDB (e.g. One Piece).
+ */
+export async function findEpisodeByTvdbId(
+  tvdbEpisodeId: number
+): Promise<TmdbEpisodeRef | null> {
+  const data = await tmdbFetch<{
+    tv_episode_results?: {
+      show_id: number;
+      season_number: number;
+      episode_number: number;
+    }[];
+  }>(`/find/${tvdbEpisodeId}`, { external_source: "tvdb_id" });
+  const hit = data.tv_episode_results?.[0];
+  if (!hit) return null;
+  return {
+    showId: hit.show_id,
+    season: hit.season_number,
+    number: hit.episode_number,
+  };
+}
+
 interface TmdbSeasonSummary {
   season_number: number;
   episode_count: number;

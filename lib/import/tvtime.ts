@@ -8,6 +8,7 @@ import {
   upsertShow,
 } from "../db";
 import {
+  findEpisodeByTvdbId,
   findShowByTvdbId,
   getAllEpisodes,
   getMovieDetail,
@@ -37,6 +38,9 @@ export interface ParsedEpisode {
   number: number;
   /** When the episode was marked watched (from `created_at`), if known. */
   watchedAt: number | null;
+  /** TheTVDB episode id (`ep_id`), used to find the episode on TMDB when
+   * TV Time's season/episode numbers don't line up with TMDB's. */
+  tvdbId?: number | null;
 }
 
 export interface ParsedShow {
@@ -48,11 +52,18 @@ export interface ParsedShow {
   episodes: ParsedEpisode[];
   /** Fallback: latest watched episode, used only when no explicit rows exist.
    * `watchedAt` (epoch ms) comes from the blob's `watch_date` when present. */
-  progress?: { season: number; number: number; watchedAt: number | null };
+  progress?: {
+    season: number;
+    number: number;
+    watchedAt: number | null;
+    tvdbId?: number | null;
+  };
   /** Authoritative "episodes seen" from user_tv_show_data.csv, when available. */
   expectedSeen?: number;
   /** When the show was first followed/added (epoch ms), used for `added_at`. */
   followedAt?: number | null;
+  /** False when the user had unfollowed the show in TV Time. */
+  followed?: boolean;
 }
 
 /**
@@ -340,6 +351,7 @@ function parseProgress(value: string | undefined): {
   season: number;
   number: number;
   watchedAt: number | null;
+  tvdbId: number | null;
 } | null {
   if (!value) return null;
   const s = /s_no:(\d+)/.exec(value);
@@ -348,7 +360,14 @@ function parseProgress(value: string | undefined): {
   const wd = /watch_date:([0-9eE.+\-]+)/.exec(value);
   const micros = wd ? parseScientific(wd[1]) : null;
   const watchedAt = micros != null ? Math.round(micros / 1000) : null;
-  return { season: Number(s[1]), number: Number(e[1]), watchedAt };
+  const id = /ep_id:([0-9eE.+\-]+)/.exec(value);
+  const epId = id ? parseScientific(id[1]) : null;
+  return {
+    season: Number(s[1]),
+    number: Number(e[1]),
+    watchedAt,
+    tvdbId: epId != null && epId > 0 ? Math.round(epId) : null,
+  };
 }
 
 export function parseTvTimeCsv(text: string): ParsedShow[] {
@@ -375,46 +394,49 @@ export function parseTvTimeCsv(text: string): ParsedShow[] {
   const sNoIdx = findColumn(headers, ["sno"], true);
   const epNoIdx = findColumn(headers, ["epno"], true);
   const sIdIdx = findColumn(headers, ["sid"], true); // TheTVDB series id
+  const epIdIdx = findColumn(headers, ["epid", "episodeid"], true); // TheTVDB episode id
   const createdIdx = findColumn(headers, ["createdat"]);
   const updatedIdx = findColumn(headers, ["updatedat"]);
   const gsiIdx = findColumn(headers, ["gsi"], true);
   const recentIdx = findColumn(headers, ["mostrecentepwatched"]);
   const forLaterIdx = findColumn(headers, ["isforlater"]);
   const archivedIdx = findColumn(headers, ["isarchived"]);
+  const followedIdx = findColumn(headers, ["isfollowed"]);
 
-  // name -> "season:number" -> latest watched timestamp (or null if unknown)
-  const watchedByShow = new Map<string, Map<string, number | null>>();
+  // Shows are keyed by TheTVDB id when the export has one, so two different
+  // shows sharing a title (e.g. a reboot) stay separate. Name is the fallback.
+  const showKey = (name: string, tvdbId: number | null) =>
+    tvdbId != null ? `id:${tvdbId}` : `name:${name.toLowerCase()}`;
+
+  // show key -> "season:number" -> episode (latest watch wins on rewatches)
+  const watchedByShow = new Map<string, Map<string, ParsedEpisode>>();
+  const nameByShow = new Map<string, string>();
+  const tvdbByShow = new Map<string, number | null>();
   const info = new Map<
     string,
     {
       status: ShowStatus;
-      progress: {
-        season: number;
-        number: number;
-        watchedAt: number | null;
-      } | null;
+      progress: ParsedShow["progress"] | null;
       /** When the show was first followed (from the user-series row). */
       followedAt: number | null;
+      followed: boolean;
     }
   >();
-  const tvdbByShow = new Map<string, number>();
 
-  const addWatched = (
-    name: string,
-    season: number,
-    number: number,
-    watchedAt: number | null
-  ) => {
-    let eps = watchedByShow.get(name);
+  const addWatched = (key: string, ep: ParsedEpisode) => {
+    let eps = watchedByShow.get(key);
     if (!eps) {
       eps = new Map();
-      watchedByShow.set(name, eps);
+      watchedByShow.set(key, eps);
     }
-    const key = `${season}:${number}`;
-    const prev = eps.get(key);
-    // Keep the most recent watch date across rewatches.
-    if (prev == null || (watchedAt != null && watchedAt > prev)) {
-      eps.set(key, watchedAt);
+    const k = `${ep.season}:${ep.number}`;
+    const prev = eps.get(k);
+    if (
+      !prev ||
+      prev.watchedAt == null ||
+      (ep.watchedAt != null && ep.watchedAt > prev.watchedAt)
+    ) {
+      eps.set(k, { ...ep, tvdbId: ep.tvdbId ?? prev?.tvdbId ?? null });
     }
   };
 
@@ -431,53 +453,54 @@ export function parseTvTimeCsv(text: string): ParsedShow[] {
     const season = toInt(cols[seasonIdx]) ?? toInt(cols[sNoIdx]);
     const number = toInt(cols[episodeIdx]) ?? toInt(cols[epNoIdx]);
     const tvdbId = sIdIdx >= 0 ? toInt(cols[sIdIdx]) : null;
-    if (tvdbId != null && !tvdbByShow.has(name)) tvdbByShow.set(name, tvdbId);
+    const sk = showKey(name, tvdbId);
+    if (!nameByShow.has(sk)) nameByShow.set(sk, name);
+    if (!tvdbByShow.has(sk)) tvdbByShow.set(sk, tvdbId);
     // Prefer the explicit created_at; fall back to the gsi-encoded watch time
     // (watch-episode-<unix_seconds>), then updated_at.
     const watchedAt =
       parseDate(cols[createdIdx]) ??
       parseGsiWatchDate(gsiIdx >= 0 ? cols[gsiIdx] : undefined) ??
       parseDate(cols[updatedIdx]);
+    const epTvdbId = epIdIdx >= 0 ? toInt(cols[epIdIdx]) : null;
 
     if (keyIdx >= 0) {
       if (key.startsWith("watch-episode")) {
         if (season != null && number != null)
-          addWatched(name, season, number, watchedAt);
+          addWatched(sk, { season, number, watchedAt, tvdbId: epTvdbId });
       } else if (key.startsWith("user-series")) {
         let status: ShowStatus = "watching";
         if (isTrue(cols[forLaterIdx])) status = "plan";
         else if (isTrue(cols[archivedIdx])) status = "completed";
+        const followedRaw = followedIdx >= 0 ? cols[followedIdx] ?? "" : "";
         // The user-series row's created_at is when the show was first followed.
-        info.set(name, {
+        info.set(sk, {
           status,
           progress: parseProgress(cols[recentIdx]),
           followedAt: parseTimestamp(cols[createdIdx]),
+          followed: followedRaw.trim() === "" ? true : isTrue(followedRaw),
         });
       }
       // other key types (tracking-stats, movies, etc.) are ignored
     } else if (season != null && number != null) {
       // Generic fallback for exports without a `key` column.
-      addWatched(name, season, number, watchedAt);
+      addWatched(sk, { season, number, watchedAt, tvdbId: epTvdbId });
     }
   }
 
-  const names = new Set<string>([...watchedByShow.keys(), ...info.keys()]);
+  const keys = new Set<string>([...watchedByShow.keys(), ...info.keys()]);
   const result: ParsedShow[] = [];
-  for (const name of names) {
-    const watched = watchedByShow.get(name);
-    const meta = info.get(name);
+  for (const sk of keys) {
+    const watched = watchedByShow.get(sk);
+    const meta = info.get(sk);
     result.push({
-      name,
-      tvdbId: tvdbByShow.get(name) ?? null,
+      name: nameByShow.get(sk) ?? sk,
+      tvdbId: tvdbByShow.get(sk) ?? null,
       status: meta?.status ?? "watching",
-      episodes: watched
-        ? [...watched.entries()].map(([k, watchedAt]) => {
-            const [s, n] = k.split(":").map(Number);
-            return { season: s, number: n, watchedAt };
-          })
-        : [],
+      episodes: watched ? [...watched.values()] : [],
       progress: !watched && meta?.progress ? meta.progress : undefined,
       followedAt: meta?.followedAt ?? null,
+      followed: meta?.followed ?? true,
     });
   }
   return result;
@@ -710,147 +733,303 @@ function pickBestMatch(
   return results.find((r) => normalizeTitle(r.name) === target) ?? results[0];
 }
 
+/** Resolves a TheTVDB episode id to TMDB numbering (null when unknown). */
+export type EpisodeLookup = (
+  tvdbEpisodeId: number
+) => Promise<{ showId: number; season: number; number: number } | null>;
+
+const epKey = (season: number, number: number) => `${season}:${number}`;
+
+/** Number of separate watched stretches, in TMDB's aired order. Real watch
+ * histories are mostly unbroken runs, so fewer runs = more plausible mapping. */
+function countRuns(map: Map<string, number>, flat: Episode[]): number {
+  let runs = 0;
+  let inRun = false;
+  for (const ep of flat) {
+    const hit = map.has(epKey(ep.season, ep.number));
+    if (hit && !inRun) runs++;
+    inRun = hit;
+  }
+  return runs;
+}
+
 /**
  * Decide which TMDB episodes each exported watch maps to, returning
- * "season:number" -> watched_at (ms). Handles two shapes:
- *   1. Seasonal numbering (the normal case): match on season + episode.
- *   2. Absolute numbering (long anime like One Piece tracked as one ascending
- *      count): map the export's episode number onto TMDB's aired order.
+ * "season:number" -> watched_at (ms).
  *
- * When the export lists a single season we compute both mappings and keep
- * whichever resolves more episodes, so partially-absolute shows aren't lost.
+ * TV Time numbers episodes the way TheTVDB does, which often differs from
+ * TMDB for long anime: One Piece is split into ~20 short arcs on TVDB but into
+ * different seasons with absolute episode numbers on TMDB, so "S2E1" in the
+ * export doesn't exist on TMDB at all. Strategies, in order:
+ *   1. Seasonal: match season + episode number directly. Used as-is when it
+ *      resolves every watch and a spot check of one episode's TVDB id on TMDB
+ *      agrees with it.
+ *   2. Anchored: look up the first watched episode of each exported season by
+ *      its TVDB id (TMDB `/find`), then walk TMDB's aired order from there.
+ *   3. Absolute: with no lookups available, treat the export as one ascending
+ *      count (season offsets = episodes in earlier seasons) and map that onto
+ *      TMDB's aired order. Only used when it resolves more than seasonal.
+ * Specials (season 0) are matched exactly, or by TVDB id when that fails.
  */
-function resolveWatched(
+export async function resolveWatched(
   entry: ParsedShow,
   episodes: Episode[],
-  now: number
-): Map<string, number> {
+  showId: number,
+  lookup: EpisodeLookup | null,
+  now: number = Date.now()
+): Promise<Map<string, number>> {
   const add = (map: Map<string, number>, key: string, at: number) => {
     const prev = map.get(key);
     if (prev == null || at > prev) map.set(key, at);
   };
 
-  if (entry.episodes.length > 0) {
-    const tmdbKeys = new Set(episodes.map((e) => `${e.season}:${e.number}`));
+  const tmdbKeys = new Set(episodes.map((e) => epKey(e.season, e.number)));
+  // TMDB aired order, specials excluded.
+  const flat = episodes
+    .filter((e) => e.season > 0)
+    .sort((a, b) => a.season - b.season || a.number - b.number);
+  const flatIndex = new Map(flat.map((e, i) => [epKey(e.season, e.number), i]));
 
-    // Strategy A: seasonal (season + episode number must exist on TMDB).
+  const cache = new Map<number, { season: number; number: number } | null>();
+  const find = async (tvdbEpisodeId: number | null | undefined) => {
+    if (!lookup || tvdbEpisodeId == null) return null;
+    if (cache.has(tvdbEpisodeId)) return cache.get(tvdbEpisodeId) ?? null;
+    let ref: { season: number; number: number } | null = null;
+    try {
+      const hit = await lookup(tvdbEpisodeId);
+      if (hit && hit.showId === showId) ref = { season: hit.season, number: hit.number };
+    } catch (err: any) {
+      if (err?.name === "AbortError") throw err;
+      ref = null;
+    }
+    cache.set(tvdbEpisodeId, ref);
+    return ref;
+  };
+
+  if (entry.episodes.length > 0) {
+    const regular = entry.episodes.filter((e) => e.season > 0);
+    const specials = entry.episodes.filter((e) => e.season <= 0);
+
+    // Strategy 1: seasonal.
     const seasonal = new Map<string, number>();
-    for (const e of entry.episodes) {
-      const key = `${e.season}:${e.number}`;
+    for (const e of regular) {
+      const key = epKey(e.season, e.number);
       if (tmdbKeys.has(key)) add(seasonal, key, e.watchedAt ?? now);
     }
 
-    // Strategy B: absolute — only meaningful when the export uses one season.
-    const csvSeasons = new Set(entry.episodes.map((e) => e.season));
-    let absolute: Map<string, number> | null = null;
-    if (csvSeasons.size === 1) {
-      const flat = [...episodes].sort(
-        (a, b) => a.season - b.season || a.number - b.number
-      );
-      absolute = new Map();
-      for (const e of entry.episodes) {
-        const target = flat[e.number - 1];
-        if (target) {
-          add(absolute, `${target.season}:${target.number}`, e.watchedAt ?? now);
+    let chosen = seasonal;
+    if (regular.length > 0) {
+      // Spot-check the latest watched episode: if numbering diverges anywhere
+      // it shows up there.
+      const probe = [...regular]
+        .filter((e) => e.tvdbId != null)
+        .sort((a, b) => b.season - a.season || b.number - a.number)[0];
+      const probeRef = probe ? await find(probe.tvdbId) : null;
+      const seasonalComplete = seasonal.size === regular.length;
+      const probeAgrees =
+        !probeRef ||
+        (probeRef.season === probe.season && probeRef.number === probe.number);
+
+      if (!seasonalComplete || !probeAgrees) {
+        // Group the export by season.
+        const bySeason = new Map<number, ParsedEpisode[]>();
+        for (const e of regular) {
+          const list = bySeason.get(e.season) ?? [];
+          list.push(e);
+          bySeason.set(e.season, list);
+        }
+        const seasons = [...bySeason.keys()].sort((a, b) => a - b);
+        for (const s of seasons) bySeason.get(s)!.sort((a, b) => a.number - b.number);
+
+        // Strategy 2: anchored on TMDB lookups.
+        const anchored = new Map<string, number>();
+        let anchoredAny = false;
+        let prev: { season: number; start: number; minN: number; maxN: number } | null =
+          null;
+        for (const s of seasons) {
+          const list = bySeason.get(s)!;
+          const minN = list[0].number;
+          const maxN = list[list.length - 1].number;
+          let start: number | null = null;
+          const anchorEp = list.find((e) => e.tvdbId != null);
+          const ref = anchorEp ? await find(anchorEp.tvdbId) : null;
+          if (anchorEp && ref) {
+            const idx = flatIndex.get(epKey(ref.season, ref.number));
+            if (idx != null) {
+              start = idx - (anchorEp.number - minN);
+              anchoredAny = true;
+            }
+          }
+          // No anchor: continue straight on from the previous exported season.
+          if (start == null && prev && prev.season === s - 1) {
+            start = prev.start + (prev.maxN - prev.minN + 1) + (minN - 1);
+          }
+          for (const e of list) {
+            const i = start != null ? start + (e.number - minN) : -1;
+            const target = i >= 0 ? flat[i] : undefined;
+            if (target) {
+              add(anchored, epKey(target.season, target.number), e.watchedAt ?? now);
+            } else if (start == null && tmdbKeys.has(epKey(e.season, e.number))) {
+              add(anchored, epKey(e.season, e.number), e.watchedAt ?? now);
+            }
+          }
+          prev = start != null ? { season: s, start, minN, maxN } : null;
+        }
+
+        if (anchoredAny) {
+          // Trust TMDB's own mapping unless it clearly recovered less.
+          if (
+            anchored.size > seasonal.size ||
+            (anchored.size === seasonal.size &&
+              countRuns(anchored, flat) <= countRuns(seasonal, flat))
+          ) {
+            chosen = anchored;
+          }
+        } else {
+          // Strategy 3: absolute, from the export's own season sizes.
+          const absolute = new Map<string, number>();
+          let offset = 0;
+          for (const s of seasons) {
+            const list = bySeason.get(s)!;
+            for (const e of list) {
+              const target = flat[offset + e.number - 1];
+              if (target) add(absolute, epKey(target.season, target.number), e.watchedAt ?? now);
+            }
+            offset += list[list.length - 1].number;
+          }
+          if (absolute.size > seasonal.size) chosen = absolute;
         }
       }
     }
 
-    // Keep whichever recovered more episodes (ties favour seasonal).
-    return absolute && absolute.size > seasonal.size ? absolute : seasonal;
+    // Specials: exact match, else by TVDB id.
+    const result = new Map(chosen);
+    for (const e of specials) {
+      const key = epKey(e.season, e.number);
+      if (tmdbKeys.has(key)) {
+        add(result, key, e.watchedAt ?? now);
+        continue;
+      }
+      const ref = await find(e.tvdbId);
+      if (ref && tmdbKeys.has(epKey(ref.season, ref.number))) {
+        add(result, epKey(ref.season, ref.number), e.watchedAt ?? now);
+      }
+    }
+    return result;
   }
 
   const watched = new Map<string, number>();
   if (entry.progress) {
-    const { season: pS, number: pE, watchedAt } = entry.progress;
+    const { watchedAt } = entry.progress;
+    let { season: pS, number: pE } = entry.progress;
+    const ref = await find(entry.progress.tvdbId);
+    if (ref && ref.season > 0) {
+      pS = ref.season;
+      pE = ref.number;
+    }
     // Only the most-recent episode's real watch time is known; use it for the
     // whole caught-up range as a better estimate than import time.
     const at = watchedAt ?? now;
-    for (const ep of episodes) {
+    for (const ep of flat) {
       if (ep.season < pS || (ep.season === pS && ep.number <= pE)) {
-        add(watched, `${ep.season}:${ep.number}`, at);
+        add(watched, epKey(ep.season, ep.number), at);
       }
     }
   }
   return watched;
 }
 
+/** Look up a companion-CSV value by TVDB id, falling back to the title only
+ * when either side has no id (so same-titled shows don't bleed into each other). */
+function makeLookup<T>() {
+  const byTvdb = new Map<number, T>();
+  const byName = new Map<string, T>();
+  const namesWithId = new Set<string>();
+  return {
+    set(tvdbId: number | null, name: string, value: T) {
+      const nt = name ? normalizeTitle(name) : "";
+      if (tvdbId != null) {
+        byTvdb.set(tvdbId, value);
+        if (nt) namesWithId.add(nt);
+      }
+      if (nt) byName.set(nt, value);
+    },
+    get(tvdbId: number | null, name: string): T | undefined {
+      const nt = name ? normalizeTitle(name) : "";
+      if (tvdbId != null) {
+        const hit = byTvdb.get(tvdbId);
+        if (hit !== undefined) return hit;
+        // The companion row carries an id for this title, but not ours: it is
+        // a different show with the same name.
+        if (nt && namesWithId.has(nt)) return undefined;
+      }
+      return nt ? byName.get(nt) : undefined;
+    },
+  };
+}
+
 /** Enrich parsed shows with authoritative status + expected-seen from the
  * companion CSVs, matching on TVDB id first, then normalized title.
  * Also adds companion-only shows (e.g. for_later with no watch rows). */
-function enrichEntries(
+export function enrichEntries(
   parsed: ParsedShow[],
   userData: UserShowDatum[],
   followed: FollowedDatum[],
   specialStatus: SpecialStatusDatum[]
 ) {
-  const seenByTvdb = new Map<number, number>();
-  const seenByName = new Map<string, number>();
+  const seen = makeLookup<number>();
+  const userFollowed = makeLookup<boolean>();
   for (const u of userData) {
-    if (u.tvdbId != null) seenByTvdb.set(u.tvdbId, u.seen);
-    if (u.name) seenByName.set(normalizeTitle(u.name), u.seen);
+    seen.set(u.tvdbId, u.name, u.seen);
+    userFollowed.set(u.tvdbId, u.name, u.isFollowed);
   }
 
   // followed_tv_show.csv's `followed_at` is the authoritative "date added".
-  const followedAtByTvdb = new Map<number, number>();
-  const followedAtByName = new Map<string, number>();
+  const followedAt = makeLookup<number>();
   for (const f of followed) {
-    if (f.followedAt == null) continue;
-    if (f.tvdbId != null) followedAtByTvdb.set(f.tvdbId, f.followedAt);
-    if (f.name) followedAtByName.set(normalizeTitle(f.name), f.followedAt);
+    if (f.followedAt != null) followedAt.set(f.tvdbId, f.name, f.followedAt);
   }
 
   // Priority: archived → completed, for_later → plan, actively followed →
-  // watching. Leave ambiguous rows to the tracking log's own flags.
-  const statusByTvdb = new Map<number, ShowStatus>();
-  const statusByName = new Map<string, ShowStatus>();
-  const setStatus = (tvdbId: number | null, name: string, status: ShowStatus) => {
-    if (tvdbId != null) statusByTvdb.set(tvdbId, status);
-    if (name) statusByName.set(normalizeTitle(name), status);
-  };
-
+  // watching, no longer followed → unfollowed. Leave ambiguous rows to the
+  // tracking log's own flags.
+  const status = makeLookup<ShowStatus | "unfollowed">();
   for (const f of followed) {
-    if (f.archived) setStatus(f.tvdbId, f.name, "completed");
-    else if (f.active) setStatus(f.tvdbId, f.name, "watching");
+    if (f.archived) status.set(f.tvdbId, f.name, "completed");
+    else if (f.active) status.set(f.tvdbId, f.name, "watching");
+    else status.set(f.tvdbId, f.name, "unfollowed");
   }
 
   for (const s of specialStatus) {
     if (s.status !== "for_later") continue;
     // Don't demote an archived/completed show back to plan.
-    const existing =
-      (s.tvdbId != null ? statusByTvdb.get(s.tvdbId) : undefined) ??
-      (s.name ? statusByName.get(normalizeTitle(s.name)) : undefined);
-    if (existing === "completed") continue;
-    setStatus(s.tvdbId, s.name, "plan");
+    if (status.get(s.tvdbId, s.name) === "completed") continue;
+    status.set(s.tvdbId, s.name, "plan");
   }
 
   const hasShow = (tvdbId: number | null, name: string) => {
     const nt = name ? normalizeTitle(name) : "";
-    return parsed.some(
-      (p) =>
-        (tvdbId != null && p.tvdbId === tvdbId) ||
-        (nt && normalizeTitle(p.name) === nt)
+    return parsed.some((p) =>
+      tvdbId != null && p.tvdbId != null
+        ? p.tvdbId === tvdbId
+        : !!nt && normalizeTitle(p.name) === nt
     );
   };
 
   const addMissing = (
     tvdbId: number | null,
     name: string,
-    status: ShowStatus
+    st: ShowStatus
   ) => {
     if ((!name && tvdbId == null) || hasShow(tvdbId, name)) return;
     parsed.push({
       name: name || `Show ${tvdbId}`,
       tvdbId,
-      status,
+      status: st,
       episodes: [],
-      expectedSeen:
-        (tvdbId != null ? seenByTvdb.get(tvdbId) : undefined) ??
-        (name ? seenByName.get(normalizeTitle(name)) : undefined),
-      followedAt:
-        (tvdbId != null ? followedAtByTvdb.get(tvdbId) : undefined) ??
-        (name ? followedAtByName.get(normalizeTitle(name)) : undefined) ??
-        null,
+      expectedSeen: seen.get(tvdbId, name),
+      followedAt: followedAt.get(tvdbId, name) ?? null,
+      followed: true,
     });
   };
 
@@ -864,23 +1043,38 @@ function enrichEntries(
   }
 
   for (const entry of parsed) {
-    const nt = normalizeTitle(entry.name);
-    const seen =
-      (entry.tvdbId != null ? seenByTvdb.get(entry.tvdbId) : undefined) ??
-      seenByName.get(nt);
-    if (seen != null) entry.expectedSeen = seen;
+    const n = seen.get(entry.tvdbId, entry.name);
+    if (n != null) entry.expectedSeen = n;
 
-    const status =
-      (entry.tvdbId != null ? statusByTvdb.get(entry.tvdbId) : undefined) ??
-      statusByName.get(nt);
-    if (status) entry.status = status;
+    const st = status.get(entry.tvdbId, entry.name);
+    if (st === "unfollowed") entry.followed = false;
+    else if (st) {
+      entry.status = st;
+      entry.followed = true;
+    }
+    if (st == null && userFollowed.get(entry.tvdbId, entry.name) === false) {
+      entry.followed = false;
+    }
 
     // Prefer the explicit followed_at; keep the tracking-log created_at as a
     // fallback so shows missing from followed_tv_show.csv still get a real date.
-    const followedAt =
-      (entry.tvdbId != null ? followedAtByTvdb.get(entry.tvdbId) : undefined) ??
-      followedAtByName.get(nt);
-    if (followedAt != null) entry.followedAt = followedAt;
+    const at = followedAt.get(entry.tvdbId, entry.name);
+    if (at != null) entry.followedAt = at;
+  }
+
+  for (let i = parsed.length - 1; i >= 0; i--) {
+    const entry = parsed[i];
+    const watchedAny = entry.episodes.length > 0 || entry.progress != null;
+    if (entry.followed === false) {
+      // Shows the user removed from TV Time: keep their watch history as
+      // "dropped", but don't resurrect ones that were never watched.
+      if (entry.status === "plan") continue;
+      if (watchedAny) entry.status = "dropped";
+      else parsed.splice(i, 1);
+    } else if (entry.status === "watching" && !watchedAny && !entry.expectedSeen) {
+      // Followed but never started: that's TV Time's "not started yet" list.
+      entry.status = "plan";
+    }
   }
 }
 
@@ -983,8 +1177,12 @@ export async function importParsedShow(
 
   const needsSpecials = entry.episodes.some((e) => e.season === 0);
   const episodes = await getAllEpisodes(best.id, needsSpecials);
-  const now = Date.now();
-  const watchedMap = resolveWatched(entry, episodes, now);
+  const watchedMap = await resolveWatched(
+    entry,
+    episodes,
+    best.id,
+    findEpisodeByTvdbId
+  );
 
   const withWatched: Episode[] = episodes.map((ep) => ({
     ...ep,
@@ -997,7 +1195,9 @@ export async function importParsedShow(
     name: entry.name,
     matchedTitle: best.name,
     watched: watchedMap.size,
-    expected: entry.expectedSeen ?? (entry.episodes.length || watchedMap.size),
+    // The watch log is the ground truth when present; TV Time's own
+    // `nb_episodes_seen` counter drifts from it for many shows.
+    expected: entry.episodes.length || entry.expectedSeen || watchedMap.size,
   };
 }
 
@@ -1321,16 +1521,21 @@ export function parseTvTimeMovies(csvText: string): ParsedMovie[] {
   };
   const nameIdx = idx(["movie_name", "movie", "name"]);
   const typeIdx = idx(["type", "action"]);
+  const entityIdx = idx(["entity_type"]);
+  const uuidIdx = idx(["uuid"]);
   const createdIdx = idx(["created_at", "updated_at", "watched_at"]);
   const releaseIdx = idx(["release_date", "movie_release_date"]);
   if (nameIdx < 0) return [];
 
-  const byName = new Map<string, ParsedMovie>();
+  // Keyed by the movie's TV Time uuid when present (a title can repeat).
+  const byKey = new Map<string, ParsedMovie>();
 
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r];
     const name = (row[nameIdx] ?? "").trim();
     if (!name) continue;
+    const entity = (entityIdx >= 0 ? row[entityIdx] ?? "" : "").toLowerCase();
+    if (entity && entity !== "movie") continue;
     const type = (typeIdx >= 0 ? row[typeIdx] ?? "" : "").toLowerCase();
     if (
       type.startsWith("watch-episode") ||
@@ -1340,44 +1545,45 @@ export function parseTvTimeMovies(csvText: string): ParsedMovie[] {
       continue;
     }
 
-    let watched =
-      type === "watch" || type === "rewatch" || type.includes("watch");
-    let status: ShowStatus = "watching";
-    if (type === "towatch" || type.includes("towatch") || type.includes("plan")) {
-      watched = false;
-      status = "plan";
-    } else if (type === "follow") {
-      watched = false;
-      status = "watching";
-    }
+    const isPlan =
+      type === "towatch" || type.includes("towatch") || type.includes("plan");
+    const watched = !isPlan && type !== "follow" && type.includes("watch");
 
-    const createdRaw = createdIdx >= 0 ? row[createdIdx] : "";
-    let watchedAt: number | null = null;
-    if (createdRaw) {
-      const ms = Date.parse(createdRaw);
-      if (!Number.isNaN(ms)) watchedAt = ms;
-    }
+    const watchedAt = parseTimestamp(createdIdx >= 0 ? row[createdIdx] : "");
     const releaseRaw = releaseIdx >= 0 ? row[releaseIdx] : "";
     const releaseYear = releaseRaw
       ? parseInt(String(releaseRaw).slice(0, 4), 10)
       : NaN;
+    const year = Number.isFinite(releaseYear) ? releaseYear : null;
 
-    const key = name.toLowerCase();
-    const existing = byName.get(key);
-    if (!existing) {
-      byName.set(key, {
+    const uuid = uuidIdx >= 0 ? (row[uuidIdx] ?? "").trim() : "";
+    const key = uuid || name.toLowerCase();
+    let movie = byKey.get(key);
+    if (!movie) {
+      movie = {
         name,
-        watched,
-        status,
-        watchedAt: watched ? watchedAt : null,
-        releaseYear: Number.isFinite(releaseYear) ? releaseYear : null,
-      });
-    } else if (watched) {
-      existing.watched = true;
-      existing.status = "completed";
-      if (watchedAt != null) existing.watchedAt = watchedAt;
+        watched: false,
+        status: "watching",
+        watchedAt: null,
+        releaseYear: year,
+      };
+      byKey.set(key, movie);
+    }
+    if (movie.releaseYear == null && year != null) movie.releaseYear = year;
+
+    if (watched) {
+      movie.watched = true;
+      movie.status = "completed";
+      if (
+        watchedAt != null &&
+        (movie.watchedAt == null || watchedAt > movie.watchedAt)
+      ) {
+        movie.watchedAt = watchedAt;
+      }
+    } else if (isPlan && !movie.watched) {
+      movie.status = "plan";
     }
   }
 
-  return [...byName.values()];
+  return [...byKey.values()];
 }
