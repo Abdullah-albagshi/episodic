@@ -27,7 +27,7 @@ import {
   useRematchMovie,
   useRematchShow,
 } from "../lib/queries";
-import { useAppStore } from "../lib/store";
+import { useHasTmdbKey } from "../lib/store";
 import { searchMovies, searchShows, type TmdbSearchResult } from "../lib/tmdb";
 
 function formatRuntime(seconds: number | null): string | null {
@@ -121,7 +121,7 @@ type Phase =
 
 export default function ImportScreen() {
   const router = useRouter();
-  const hasKey = !!useAppStore((s) => s.apiKey);
+  const hasKey = useHasTmdbKey();
   const importMutation = useImportTvTime();
   const previewMutation = usePreviewTvTimeImport();
   const rematchShowMut = useRematchShow();

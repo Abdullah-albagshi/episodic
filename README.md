@@ -126,6 +126,10 @@ Sign-in and sync use [Supabase](https://supabase.com) (free plan: 500 MB databas
 - The TMDB key is synced as a setting, so you only enter it once per account.
 - A free Supabase project pauses after a week without any requests. The app keeps working offline, and you can restore the project from the dashboard.
 
+## Shared TMDB key (optional)
+
+Set `EXPO_PUBLIC_TMDB_API_KEY` at build time to give everyone a working TMDB key: in Vercel under **Settings → Environment Variables** (then redeploy), and as the `TMDB_API_KEY` repository secret for the APK workflow. A key a user saves under **You → Settings** overrides it, and leaving that field empty falls back to the shared key. The key ends up inside the app bundle, which is normal for TMDB's read-only keys.
+
 ## Deploy the web app (Vercel, free)
 
 The web build is static files, hosted on [Vercel](https://vercel.com)'s free Hobby plan. [`vercel.json`](vercel.json) holds the build command (`npm run export:web`, which runs `expo export -p web` and then moves the icon fonts out of an `assets/node_modules` folder that Vercel skips on upload), the output folder (`dist`), the fallback of unknown paths to `index.html`, and cache headers: `index.html` and the service worker are never cached, so each deploy shows up on the next launch, and hashed bundles are cached for a year.

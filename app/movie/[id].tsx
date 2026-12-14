@@ -23,7 +23,7 @@ import {
   useToggleMovieWatched,
   useTmdbMovieDetail,
 } from "../../lib/queries";
-import { useAppStore } from "../../lib/store";
+import { useHasTmdbKey } from "../../lib/store";
 import { backdropUrl } from "../../lib/tmdb";
 import type { Show, ShowStatus } from "../../lib/types";
 
@@ -33,7 +33,7 @@ export default function MovieDetailScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const { t } = useTranslation();
-  const hasKey = !!useAppStore((s) => s.apiKey);
+  const hasKey = useHasTmdbKey();
 
   const { data: dbMovie, isLoading: dbLoading } = useShow(movieId, "movie");
   const inLibrary = !!dbMovie;

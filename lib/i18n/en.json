@@ -78,6 +78,8 @@
     "tmdbTitle": "TMDB API key",
     "tmdbHint": "Episodic uses The Movie Database for show data. Paste a free API key (v3) or read access token (v4). Stored on this device, and synced to your account when you sign in.",
     "tmdbPlaceholder": "Your TMDB API key",
+    "tmdbHintBuiltIn": "Episodic comes with a TMDB key, so search and show data work out of the box. Optionally paste your own free key (v3) or read access token (v4) to use it instead. Leave empty to use the built-in key.",
+    "tmdbPlaceholderOptional": "Optional: your own TMDB key",
     "saveKey": "Save key",
     "saved": "Saved",
     "getKey": "Get a TMDB API key",

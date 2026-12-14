@@ -4,6 +4,14 @@ import { setAppLocale, type AppLocale } from "./i18n";
 import type { ShowStatus } from "./types";
 
 export const TMDB_KEY_SETTING = "tmdb_api_key";
+
+/**
+ * App-wide TMDB key baked in at build time (EXPO_PUBLIC_TMDB_API_KEY), so
+ * nobody has to bring their own. A key saved in Settings overrides it.
+ */
+export const BUILT_IN_TMDB_KEY =
+  process.env.EXPO_PUBLIC_TMDB_API_KEY?.trim() || null;
+export const hasBuiltInTmdbKey = BUILT_IN_TMDB_KEY != null;
 export const LIBRARY_VIEW_SETTING = "library_view";
 export const SKIP_EPISODE_PROMPT_SETTING = "skip_episode_prompt";
 export const LOCALE_SETTING = "locale";
@@ -19,7 +27,7 @@ export type SkipEpisodePrompt = "ask" | "never";
 const LIBRARY_VIEWS: LibraryView[] = ["grid", "list", "compact"];
 
 interface AppState {
-  /** TMDB API key (v3 key or v4 token). `null` until hydrated / if unset. */
+  /** The user's own TMDB key (v3 key or v4 token), if they saved one. */
   apiKey: string | null;
   /** True once we've read the key from persistent storage at least once. */
   hydrated: boolean;
@@ -96,5 +104,10 @@ export const useAppStore = create<AppState>((set) => ({
   },
 }));
 
-/** Read the current API key outside React (used by the TMDB client). */
-export const getApiKey = (): string | null => useAppStore.getState().apiKey;
+/** Key the TMDB client should use: the user's own, else the built-in one. */
+export const getApiKey = (): string | null =>
+  useAppStore.getState().apiKey || BUILT_IN_TMDB_KEY;
+
+/** Whether TMDB calls can be made (user key or built-in key). */
+export const useHasTmdbKey = (): boolean =>
+  useAppStore((s) => !!s.apiKey) || hasBuiltInTmdbKey;
