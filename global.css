@@ -53,3 +53,63 @@ body,
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ---- Motion (web): pure CSS so animations run on the compositor, not JS ---- */
+@keyframes ep-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.ep-fade-in {
+  animation: ep-fade-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ep-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.ep-shimmer {
+  animation: ep-shimmer 1.3s ease-in-out infinite;
+  will-change: transform;
+}
+.ep-press {
+  transition: transform 0.14s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.ep-press:active {
+  transform: scale(0.97);
+}
+.ep-press-strong:active {
+  transform: scale(0.92);
+}
+.ep-width {
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-fade-in, .ep-shimmer { animation: none; }
+  .ep-press, .ep-width { transition: none; }
+}
+
+/* iOS: no grey flash on tap, and no double-tap-to-zoom delay. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+.ep-img {
+  transition: opacity 0.22s ease-out;
+}
+@keyframes ep-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+.ep-pulse {
+  animation: ep-pulse 1.4s ease-in-out infinite;
+}
+
+/* iOS Safari zooms the page into any field under 16px; keep fields at 16px. */
+input,
+textarea,
+select {
+  font-size: 16px !important;
+}

@@ -16,6 +16,7 @@ function tabIcon(active: IconName, inactive: IconName) {
 export default function TabsLayout() {
 	const { t } = useTranslation();
 	const insets = useSafeAreaInsets();
+	const bottomPad = insets.bottom > 0 ? Math.max(insets.bottom - 14, 8) : 6;
 
 	return (
 		<Tabs
@@ -25,19 +26,19 @@ export default function TabsLayout() {
 			screenOptions={{
 				headerShown: false,
 				tabBarStyle: {
-					backgroundColor: 'rgba(14,14,21,0.96)',
+					backgroundColor: '#0e0e15',
 					borderTopColor: 'rgba(255,255,255,0.06)',
-					height: 62 + insets.bottom,
-					paddingBottom: Math.max(insets.bottom, 6),
-					...(Platform.OS === 'web'
-						? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as object)
-						: null),
+					// The home-indicator area only needs ~20px clear; using the full
+					// inset left a visible gap under the labels in the installed app.
+					height: 56 + bottomPad,
+					paddingBottom: bottomPad,
 				},
 				tabBarLabelStyle: { fontSize: 11, fontWeight: '600', lineHeight: 14 },
 				tabBarActiveTintColor: '#a48bff',
 				tabBarInactiveTintColor: '#6f6f88',
 				sceneStyle: { backgroundColor: '#0b0b12' },
-				animation: 'shift',
+				// Cross-screen animation runs on JS on the web; keep it native-only.
+				animation: Platform.OS === 'web' ? 'none' : 'shift',
 			}}
 		>
 			<Tabs.Screen

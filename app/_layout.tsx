@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nextProvider } from "react-i18next";
 import { ErrorState, errorMessage, Loading } from "../components/ui";
@@ -23,6 +23,19 @@ async function onRemoteChange() {
   if (i18n.language !== locale) await setAppLocale(locale);
   await queryClient.invalidateQueries();
 }
+
+/**
+ * On web the stack hides the screen underneath with display:none, which
+ * throws away its scroll position (and unmounts the swipe pages). A
+ * transparent presentation keeps Library / Search exactly as they were; the
+ * detail page is opaque, so it still covers them fully.
+ */
+const detailOptions = {
+  headerShown: false,
+  ...(Platform.OS === "web"
+    ? { presentation: "containedTransparentModal" as const, animation: "none" as const }
+    : null),
+};
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -106,8 +119,8 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="movie/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="show/[id]" options={detailOptions} />
+            <Stack.Screen name="movie/[id]" options={detailOptions} />
             <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
             <Stack.Screen
               name="import"

@@ -14,7 +14,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { IconButton, SwipeTabBar, type SwipeTab } from "../ui";
-import { NATIVE_DRIVER } from "../motion";
+import { IS_WEB, NATIVE_DRIVER } from "../motion";
+import { NativeImage, WebImage } from "../primitives/FadeImage";
 
 const TOP_BAR = 52;
 /** Animated.FlatList loses the row generic in its typings; keep it typed. */
@@ -158,10 +159,10 @@ export function CollapsibleDetail<Row, T extends string = string>({
           style={[
             StyleSheet.absoluteFill,
             {
-              transform: [
-                { translateY: backdropTranslate },
-                { scale: backdropScale },
-              ],
+              // Web has no overscroll stretch, so skip the scale there.
+              transform: IS_WEB
+                ? [{ translateY: backdropTranslate }]
+                : [{ translateY: backdropTranslate }, { scale: backdropScale }],
             },
           ]}
         >
@@ -240,13 +241,10 @@ export function CollapsibleDetail<Row, T extends string = string>({
               StyleSheet.absoluteFill,
               {
                 opacity: barOpacity,
-                backgroundColor: "rgba(11,11,18,0.94)",
+                backgroundColor: "#0b0b12",
                 borderBottomWidth: pinned ? 0 : StyleSheet.hairlineWidth,
                 borderBottomColor: "#2a2a3a",
               },
-              Platform.OS === "web"
-                ? ({ backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)" } as object)
-                : null,
             ]}
           />
           <View
@@ -312,21 +310,9 @@ export function CollapsibleDetail<Row, T extends string = string>({
 }
 
 function BackdropImage({ uri }: { uri: string }) {
-  const opacity = useRef(new Animated.Value(0)).current;
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: "#15151f" }]}>
-      <Animated.Image
-        source={{ uri }}
-        resizeMode="cover"
-        onLoad={() =>
-          Animated.timing(opacity, {
-            toValue: 1,
-            duration: 350,
-            useNativeDriver: NATIVE_DRIVER,
-          }).start()
-        }
-        style={[StyleSheet.absoluteFill, { opacity, width: "100%", height: "100%" }]}
-      />
+      {IS_WEB ? <WebImage uri={uri} /> : <NativeImage uri={uri} duration={350} />}
     </View>
   );
 }

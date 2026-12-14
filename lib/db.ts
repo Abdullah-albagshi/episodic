@@ -433,21 +433,61 @@ function createWebBackend(): Backend {
     settings: Record<string, string>;
   }
 
+  // The whole library is parsed ONCE and kept in memory. Every query used to
+  // JSON.parse the full localStorage blob (and the library/home queries did
+  // it once per show), which pinned the CPU on phones with big libraries.
+  let cache: Snapshot | null = null;
+  let byShow: Map<number, Episode[]> | null = null;
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
   function read(): Snapshot {
+    if (cache) return cache;
     try {
       const raw =
         typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
-      if (raw) return JSON.parse(raw) as Snapshot;
+      if (raw) cache = JSON.parse(raw) as Snapshot;
     } catch {
       // ignore corrupt storage
     }
-    return { shows: [], episodes: [], settings: {} };
+    if (!cache) cache = { shows: [], episodes: [], settings: {} };
+    return cache;
+  }
+
+  function episodesByShow(): Map<number, Episode[]> {
+    if (byShow) return byShow;
+    byShow = new Map();
+    for (const e of read().episodes) {
+      const list = byShow.get(e.show_id);
+      if (list) list.push(e);
+      else byShow.set(e.show_id, [e]);
+    }
+    return byShow;
+  }
+
+  function flush() {
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    if (cache && typeof localStorage !== "undefined") {
+      localStorage.setItem(KEY, JSON.stringify(cache));
+    }
+  }
+
+  // Serializing a multi-MB library on every tap is expensive, so writes are
+  // batched; anything pending is flushed when the app is hidden or closed.
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flush();
+    });
+    window.addEventListener("pagehide", flush);
   }
 
   function write(snap: Snapshot) {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(KEY, JSON.stringify(snap));
-    }
+    cache = snap;
+    byShow = null;
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = setTimeout(flush, 400);
   }
 
   const epKey = (e: { show_id: number; season: number; number: number }) =>
@@ -541,8 +581,9 @@ function createWebBackend(): Backend {
     },
 
     async getEpisodes(showId) {
-      return read()
-        .episodes.filter((e) => e.show_id === showId)
+      // Copies, so later in-place writes never alter data React already holds.
+      return (episodesByShow().get(showId) ?? [])
+        .map((e) => ({ ...e }))
         .sort((a, b) => a.season - b.season || a.number - b.number);
     },
 
@@ -587,7 +628,7 @@ function createWebBackend(): Backend {
     },
 
     async allEpisodes() {
-      return [...read().episodes].sort(
+      return read().episodes.map((e) => ({ ...e })).sort(
         (a, b) =>
           a.show_id - b.show_id || a.season - b.season || a.number - b.number
       );

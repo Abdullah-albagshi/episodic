@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 import {
@@ -339,6 +339,11 @@ export default function ShowDetailScreen() {
     ]
   );
 
+  // Rows are memoized, so they call through a ref to always reach the latest
+  // handlers (and the latest episode list they read).
+  const handlers = useRef({ onToggleEpisode, onToggleSeason });
+  handlers.current = { onToggleEpisode, onToggleSeason };
+
   if (showLoading || (!dbShow && detailLoading)) {
     return (
       <View className="flex-1 bg-bg">
@@ -488,7 +493,7 @@ export default function ShowDetailScreen() {
                       [row.section.season]: !row.section.collapsed,
                     }))
                   }
-                  onToggleSeason={() => onToggleSeason(row.section)}
+                  onToggleSeason={() => handlers.current.onToggleSeason(row.section)}
                 />
               );
             case "episode":
@@ -497,7 +502,7 @@ export default function ShowDetailScreen() {
                   episode={row.episode}
                   inLibrary={inLibrary}
                   pending={isEpisodePending(row.episode)}
-                  onToggle={() => onToggleEpisode(row.episode)}
+                  onToggle={() => handlers.current.onToggleEpisode(row.episode)}
                 />
               );
           }
