@@ -6,11 +6,8 @@
     "orientation": "portrait",
     "scheme": "episodic",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "newArchEnabled": true,
-    "splash": {
-      "resizeMode": "contain",
-      "backgroundColor": "#0b0b12"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -23,17 +20,32 @@
       "package": "com.episodic.app",
       "versionCode": 1,
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b0b12"
       }
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "name": "Episodic",
+      "shortName": "Episodic",
+      "description": "Track the TV shows and movies you watch. Local-first, no account.",
+      "themeColor": "#0b0b12",
+      "backgroundColor": "#0b0b12"
     },
     "plugins": [
       "expo-router",
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0b0b12"
+        }
+      ]
     ]
   }
 }

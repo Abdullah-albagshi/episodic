@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- viewport-fit=cover lets the app draw under the iPhone notch; safe-area insets handle padding. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>%WEB_TITLE%</title>
+
+    <!-- Installable web app (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="color-scheme" content="dark" />
+
+    <!-- iOS Safari "Add to Home Screen" -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Episodic" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #0b0b12;
+      }
+      body {
+        overflow: hidden;
+        /* No rubber-band scroll or pull-to-refresh on the app shell. */
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script>
+      // Offline support + durable storage. Skipped on localhost so the
+      // `expo start --web` dev server never serves stale cached bundles.
+      (function () {
+        var host = location.hostname;
+        var isDev = host === "localhost" || host === "127.0.0.1";
+        if ("serviceWorker" in navigator && !isDev) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("/sw.js").catch(function (e) {
+              console.warn("Service worker registration failed", e);
+            });
+            // Files fetched before the worker took control (fonts, lazy
+            // chunks) weren't cached on the first visit; hand them over.
+            navigator.serviceWorker.ready.then(function (reg) {
+              var urls = performance
+                .getEntriesByType("resource")
+                .map(function (r) { return r.name; })
+                .filter(function (u) { return u.indexOf(location.origin) === 0; });
+              if (reg.active) reg.active.postMessage({ type: "cache-urls", urls: urls });
+            });
+          });
+        }
+        // Chrome/Edge/Android fire this once, often before React mounts.
+        // Keep it so Settings can offer an "Install app" button (lib/pwa.ts).
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          window.__episodicInstallPrompt = e;
+          window.dispatchEvent(new Event("episodic-installable"));
+        });
+        // Library data lives in localStorage; ask the browser not to evict it.
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+      })();
+    </script>
+  </body>
+</html>

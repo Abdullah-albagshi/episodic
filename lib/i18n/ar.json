@@ -92,6 +92,11 @@
     "restoring": "جارٍ الاستعادة…",
     "dangerTitle": "منطقة خطر",
     "clearAll": "مسح كل البيانات",
+    "installTitle": "تثبيت التطبيق",
+    "installHint": "أضف Episodic إلى الشاشة الرئيسية. يفتح بملء الشاشة ويعمل دون اتصال.",
+    "installButton": "تثبيت Episodic",
+    "installIosHint": "في Safari، اضغط زر المشاركة ثم \"إضافة إلى الشاشة الرئيسية\".",
+    "installDone": "تم تثبيت Episodic على هذا الجهاز.",
     "footer": "Episodic · متتبع محلي للمسلسلات",
     "backupRestored": "تمت استعادة النسخة",
     "dataCleared": "تم مسح كل البيانات"

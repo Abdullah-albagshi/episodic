@@ -18,6 +18,7 @@ import {
   useExportBackup,
   useRestoreBackup,
 } from "../../lib/queries";
+import { useInstallPrompt } from "../../lib/pwa";
 import { useAppStore } from "../../lib/store";
 
 function Card({
@@ -57,6 +58,7 @@ export function YouSettingsTab() {
   const exportBackup = useExportBackup();
   const restoreBackup = useRestoreBackup();
   const clearAll = useClearAll();
+  const { mode: installMode, install } = useInstallPrompt();
 
   useEffect(() => {
     setKey(apiKey ?? "");
@@ -165,6 +167,36 @@ export function YouSettingsTab() {
           })}
         </View>
       </Card>
+
+      {installMode !== "unavailable" ? (
+        <Card title={t("you.installTitle")}>
+          {installMode === "installed" ? (
+            <Text className="text-muted text-sm leading-5">
+              {t("you.installDone")}
+            </Text>
+          ) : (
+            <>
+              <Text className="text-muted text-sm mb-3 leading-5">
+                {t("you.installHint")}
+              </Text>
+              {installMode === "prompt" ? (
+                <Button
+                  label={t("you.installButton")}
+                  icon="add-circle-outline"
+                  onPress={() => install().catch(fail)}
+                />
+              ) : (
+                <View className="flex-row items-center gap-2">
+                  <Ionicons name="share-outline" size={18} color="#7c5cff" />
+                  <Text className="text-text text-sm leading-5 flex-1">
+                    {t("you.installIosHint")}
+                  </Text>
+                </View>
+              )}
+            </>
+          )}
+        </Card>
+      ) : null}
 
       <Card title={t("you.tmdbTitle")}>
         <Text className="text-muted text-sm mb-3 leading-5">
