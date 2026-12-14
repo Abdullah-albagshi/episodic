@@ -1,20 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  useLocalSearchParams,
-  useNavigation,
-  useRouter,
-} from "expo-router";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
-import { ShowStatusSheet } from "../../components/show/ShowStatusSheet";
+import { Alert, Animated, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Button,
-  ErrorState,
-  errorMessage,
-  Loading,
-  Poster,
-} from "../../components/ui";
+  CollapsibleDetail,
+  DetailHeroSkeletonLayout,
+} from "../../components/detail/CollapsibleDetail";
+import {
+  AddButton,
+  DetailHero,
+  DetailHeroSkeleton,
+  StatusButton,
+} from "../../components/detail/DetailHero";
+import { PressableScale, usePop } from "../../components/motion";
+import { InfoSections, InfoSkeleton, type InfoFact } from "../../components/show/ShowInfoTab";
+import { ShowStatusSheet } from "../../components/show/ShowStatusSheet";
+import { ErrorState, errorMessage, IconButton } from "../../components/ui";
+import { haptic } from "../../lib/haptics";
 import {
   useAddShow,
   useRemoveShow,
@@ -31,7 +35,6 @@ export default function MovieDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const movieId = Number(id);
   const router = useRouter();
-  const navigation = useNavigation();
   const { t } = useTranslation();
   const hasKey = useHasTmdbKey();
 
@@ -71,10 +74,6 @@ export default function MovieDetailScreen() {
     return null;
   }, [dbMovie, detail]);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({ title: movie?.title ?? "" });
-  }, [navigation, movie?.title]);
-
   function onAdd() {
     if (!movie) return;
     addShow.mutate(
@@ -103,149 +102,134 @@ export default function MovieDetailScreen() {
     }
   }
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
   if (dbLoading || (!dbMovie && detailLoading)) {
     return (
       <View className="flex-1 bg-bg">
-        <Loading label="Loading movie…" />
+        <DetailHeroSkeletonLayout>
+          <DetailHeroSkeleton withProgress={false} />
+          <InfoSkeleton />
+        </DetailHeroSkeletonLayout>
+        <BackOverlay onBack={goBack} />
       </View>
     );
   }
 
-  if (!dbMovie && isError && !detail) {
+  if (!dbMovie && (isError || !hasKey) && !detail) {
     return (
       <View className="flex-1 bg-bg">
         <ErrorState
+          icon={hasKey ? "cloud-offline-outline" : "key-outline"}
           title="Couldn't load this movie"
-          message={errorMessage(error)}
-          onRetry={() => refetch()}
+          message={
+            hasKey
+              ? errorMessage(error)
+              : "Add a TMDB API key in You → Settings to load movie details."
+          }
+          onRetry={hasKey ? () => refetch() : undefined}
         />
+        <BackOverlay onBack={goBack} />
       </View>
     );
   }
 
-  const backdrop = backdropUrl(detail?.backdrop_path ?? null);
   const year = movie?.first_air_date?.slice(0, 4);
+  const runtime = detail?.runtime
+    ? detail.runtime >= 60
+      ? `${Math.floor(detail.runtime / 60)}h ${detail.runtime % 60}m`
+      : `${detail.runtime}m`
+    : null;
   const watched =
     inLibrary &&
     (dbMovie?.watched_at != null || dbMovie?.status === "completed");
 
+  const facts: InfoFact[] = [
+    detail && detail.vote_count > 0
+      ? {
+          icon: "star-outline" as const,
+          label: "Rating",
+          value: `${detail.vote_average.toFixed(1)} / 10`,
+        }
+      : null,
+    movie?.first_air_date
+      ? { icon: "calendar-outline" as const, label: "Released", value: movie.first_air_date }
+      : null,
+    runtime ? { icon: "time-outline" as const, label: "Runtime", value: runtime } : null,
+    detail?.status
+      ? { icon: "pulse-outline" as const, label: "Status", value: detail.status }
+      : null,
+  ].filter(Boolean) as InfoFact[];
+
+  type Row = { type: "info" } | { type: "info-skeleton" };
+  const rows: Row[] = [
+    detailLoading && !detail ? { type: "info-skeleton" } : { type: "info" },
+  ];
+
+  const hero = (
+    <DetailHero
+      posterPath={movie?.poster_path ?? null}
+      title={movie?.title ?? "Movie"}
+      meta={[year, runtime, detail?.status]}
+      rating={
+        detail ? { average: detail.vote_average, count: detail.vote_count } : null
+      }
+      badge={inLibrary && dbMovie?.source === "tvtime" ? t("show.fromTvTime") : null}
+    >
+      <View className="flex-row gap-3 mt-4">
+        {inLibrary && movie ? (
+          <>
+            <StatusButton status={movie.status} onPress={() => setStatusOpen(true)} />
+            <WatchedToggle
+              watched={!!watched}
+              pending={toggleWatched.isPending}
+              onPress={() =>
+                toggleWatched.mutate({ id: movieId, watched: !watched })
+              }
+            />
+          </>
+        ) : (
+          <AddButton
+            label={addShow.isPending ? t("show.adding") : t("show.addToLibrary")}
+            pending={addShow.isPending}
+            disabled={!movie}
+            onPress={onAdd}
+          />
+        )}
+      </View>
+    </DetailHero>
+  );
+
   return (
     <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <View className="h-44 bg-surface2 overflow-hidden">
-          {backdrop ? (
-            <Image
-              source={{ uri: backdrop }}
-              className="w-full h-full"
-              resizeMode="cover"
+      <CollapsibleDetail<Row>
+        title={movie?.title ?? ""}
+        backdrop={backdropUrl(detail?.backdrop_path ?? null)}
+        hero={hero}
+        data={rows}
+        keyExtractor={(r) => r.type}
+        topBarRight={
+          inLibrary ? (
+            <IconButton
+              icon="ellipsis-horizontal"
+              label={t("show.status")}
+              onPress={() => setStatusOpen(true)}
             />
-          ) : null}
-          <View className="absolute inset-0 bg-black/40" />
-        </View>
-
-        <View className="px-4 -mt-16">
-          <View className="flex-row">
-            <Poster
-              path={movie?.poster_path ?? null}
-              size="w342"
-              title={movie?.title}
-              className="w-28 aspect-[2/3] rounded-xl border-2 border-bg"
-            />
-            <View className="flex-1 ml-3 justify-end pb-1">
-              <Text className="text-text text-xl font-bold" numberOfLines={3}>
-                {movie?.title ?? "Movie"}
-              </Text>
-              <Text className="text-muted text-xs mt-1">
-                {[year, detail?.runtime ? `${detail.runtime} min` : null, detail?.status]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-              {detail && detail.vote_count > 0 ? (
-                <View className="flex-row items-center mt-1">
-                  <Ionicons name="star" size={12} color="#3ecf8e" />
-                  <Text className="text-success text-xs ml-1">
-                    {detail.vote_average.toFixed(1)}/10 ({detail.vote_count})
-                  </Text>
-                </View>
-              ) : null}
-              {inLibrary && dbMovie?.source === "tvtime" ? (
-                <View className="self-start mt-2 rounded-full bg-primary/20 px-2.5 py-0.5">
-                  <Text className="text-primary text-[11px] font-semibold">
-                    {t("show.fromTvTime")}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-
-          {inLibrary && movie ? (
-            <View className="flex-row gap-2 mt-4">
-              <Pressable
-                onPress={() => setStatusOpen(true)}
-                className="flex-1 flex-row items-center justify-center bg-surface rounded-full h-11 active:opacity-80"
-              >
-                <Text className="text-text font-semibold">
-                  {t(`status.${movie.status}`)}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={16}
-                  color="#9a9ab0"
-                  style={{ marginLeft: 6 }}
-                />
-              </Pressable>
-              <Pressable
-                onPress={() =>
-                  toggleWatched.mutate({ id: movieId, watched: !watched })
-                }
-                className="w-11 h-11 rounded-full bg-surface items-center justify-center active:opacity-80"
-              >
-                <Ionicons
-                  name={watched ? "checkmark-circle" : "ellipse-outline"}
-                  size={24}
-                  color={watched ? "#3ecf8e" : "#9a9ab0"}
-                />
-              </Pressable>
-            </View>
+          ) : null
+        }
+        renderItem={({ item }) =>
+          item.type === "info-skeleton" ? (
+            <InfoSkeleton />
           ) : (
-            <View className="mt-4">
-              <Button
-                label={addShow.isPending ? t("show.adding") : "Add to library"}
-                icon="add"
-                onPress={onAdd}
-                disabled={addShow.isPending || !movie}
-              />
-            </View>
-          )}
-
-          {movie?.overview ? (
-            <View className="mt-5">
-              <Text className="text-text font-semibold mb-2">
-                {t("show.synopsis")}
-              </Text>
-              <Text className="text-muted leading-5">{movie.overview}</Text>
-            </View>
-          ) : null}
-
-          {detail?.genres?.length ? (
-            <View className="mt-5">
-              <Text className="text-text font-semibold mb-2">
-                {t("show.genres")}
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {detail.genres.map((g) => (
-                  <View
-                    key={g.id}
-                    className="rounded-full bg-surface px-3 py-1.5"
-                  >
-                    <Text className="text-muted text-sm">{g.name}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-        </View>
-      </ScrollView>
+            <InfoSections
+              overview={movie?.overview}
+              genres={detail?.genres}
+              facts={facts}
+              cast={detail?.credits?.cast}
+            />
+          )
+        }
+      />
 
       {inLibrary && movie ? (
         <ShowStatusSheet
@@ -262,6 +246,55 @@ export default function MovieDetailScreen() {
           onRemove={confirmRemove}
         />
       ) : null}
+    </View>
+  );
+}
+
+function WatchedToggle({
+  watched,
+  pending,
+  onPress,
+}: {
+  watched: boolean;
+  pending: boolean;
+  onPress: () => void;
+}) {
+  const pop = usePop(watched);
+  return (
+    <PressableScale
+      onPress={() => {
+        if (pending) return;
+        haptic(watched ? "light" : "success");
+        onPress();
+      }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: watched }}
+      className={`h-12 px-4 rounded-2xl flex-row items-center justify-center border ${
+        watched ? "bg-success/15 border-success/30" : "bg-surface border-white/10"
+      }`}
+    >
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <Ionicons
+          name={watched ? "checkmark-circle" : "ellipse-outline"}
+          size={22}
+          color={watched ? "#3ecf8e" : "#9a9ab0"}
+        />
+      </Animated.View>
+      <Text className={`ml-2 font-bold ${watched ? "text-success" : "text-text"}`}>
+        {watched ? "Watched" : "Mark watched"}
+      </Text>
+    </PressableScale>
+  );
+}
+
+function BackOverlay({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{ position: "absolute", top: insets.top + 6, left: 12 }}
+    >
+      <IconButton icon="chevron-back" label="Back" onPress={onBack} />
     </View>
   );
 }

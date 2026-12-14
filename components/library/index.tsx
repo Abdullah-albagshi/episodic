@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { LibraryFilter, LibraryView } from "../../lib/store";
 import { useTapGuard } from "../../lib/tapGuard";
 import type { LibraryEntry } from "../../lib/types";
+import { PressableScale } from "../motion";
 import { BottomSheet, Poster, ProgressBar } from "../ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -143,36 +144,61 @@ export function LibraryFilterDrawer({
   );
 }
 
-/** Poster tile used by the grid layout. */
+/** Poster tile used by the grid layout, with a thin progress strip. */
 export function LibraryGridItem({
   entry,
+  columns,
   onPress,
 }: {
   entry: LibraryEntry;
+  columns: number;
   onPress: () => void;
 }) {
   const tap = useTapGuard();
+  const { watchedCount, totalCount } = entry;
+  const pct = totalCount > 0 ? Math.min(1, watchedCount / totalCount) : 0;
   return (
-    <Pressable
+    <PressableScale
       onPressIn={tap.onPressIn}
       onPress={(e) => {
         if (!tap.wasTap(e)) return;
         onPress();
       }}
-      className="flex-1 active:opacity-80 max-w-[25%]"
+      scaleTo={0.95}
+      accessibilityRole="button"
+      accessibilityLabel={entry.show.title}
+      className="flex-1"
+      style={{ maxWidth: `${100 / columns}%` }}
     >
-      <Poster
-        path={entry.show.poster_path}
-        title={entry.show.title}
-        className="w-full aspect-[2/3] rounded-xl"
-      />
+      <View className="rounded-2xl overflow-hidden border border-white/5">
+        <Poster
+          path={entry.show.poster_path}
+          title={entry.show.title}
+          className="w-full aspect-[2/3]"
+        />
+        {totalCount > 0 && entry.show.media_type !== "movie" ? (
+          <View className="absolute left-0 right-0 bottom-0 h-1 bg-black/50">
+            <View
+              className={pct >= 1 ? "h-full bg-success" : "h-full bg-primary"}
+              style={{ width: `${pct * 100}%` }}
+            />
+          </View>
+        ) : null}
+        {entry.next ? (
+          <View className="absolute top-1.5 right-1.5 rounded-full bg-black/70 px-1.5 py-0.5">
+            <Text className="text-white text-[10px] font-bold">
+              {totalCount - watchedCount}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <Text
         numberOfLines={1}
         className="text-text text-xs mt-1.5 font-medium"
       >
         {entry.show.title}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

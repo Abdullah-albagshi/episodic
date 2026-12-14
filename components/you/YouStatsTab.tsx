@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
+import { FadeIn } from "../motion";
 import {
   EmptyState,
   ErrorState,
   errorMessage,
-  Loading,
   Poster,
+  Skeleton,
 } from "../ui";
 import { formatMonthYear } from "../../lib/dates";
 import { useStats } from "../../lib/queries";
@@ -32,7 +33,7 @@ function StatCard({
   tint?: string;
 }) {
   return (
-    <View className="flex-1 bg-surface rounded-2xl p-4">
+    <View className="flex-1 bg-surface rounded-3xl p-4 border border-white/5">
       <View
         className="w-9 h-9 rounded-xl items-center justify-center mb-3"
         style={{ backgroundColor: `${tint}22` }}
@@ -60,7 +61,7 @@ export function YouStatsTab() {
   const { t } = useTranslation();
   const { data: stats, isLoading, isError, error, refetch } = useStats();
 
-  if (isLoading) return <Loading />;
+  if (isLoading) return <StatsSkeleton />;
   if (isError) {
     return (
       <ErrorState
@@ -85,8 +86,10 @@ export function YouStatsTab() {
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 16 }}
+      showsVerticalScrollIndicator={false}
     >
-      <View className="bg-surface rounded-2xl p-5">
+      <FadeIn style={{ gap: 16 }}>
+      <View className="bg-surface rounded-3xl p-5 border border-white/5">
         <View className="flex-row items-center gap-2 mb-4">
           <Ionicons name="time-outline" size={16} color="#7c5cff" />
           <Text className="text-muted font-semibold uppercase text-xs tracking-wide">
@@ -139,7 +142,7 @@ export function YouStatsTab() {
         </View>
       </View>
 
-      <View className="bg-surface rounded-2xl p-4">
+      <View className="bg-surface rounded-3xl p-4 border border-white/5">
         <Text className="text-text font-semibold mb-3">
           {t("you.libraryBreakdown")}
         </Text>
@@ -162,7 +165,7 @@ export function YouStatsTab() {
       </View>
 
       {stats.topShow ? (
-        <View className="bg-surface rounded-2xl p-4">
+        <View className="bg-surface rounded-3xl p-4 border border-white/5">
           <Text className="text-text font-semibold mb-3">
             {t("you.mostWatched")}
           </Text>
@@ -193,6 +196,25 @@ export function YouStatsTab() {
           })}
         </Text>
       ) : null}
+      </FadeIn>
     </ScrollView>
+  );
+}
+
+/** Mirrors the stats layout while it loads. */
+function StatsSkeleton() {
+  return (
+    <View style={{ padding: 16, paddingTop: 8, gap: 16 }}>
+      <Skeleton height={150} radius={16} />
+      <View className="flex-row gap-3">
+        <Skeleton height={112} radius={16} style={{ flex: 1 }} />
+        <Skeleton height={112} radius={16} style={{ flex: 1 }} />
+      </View>
+      <View className="flex-row gap-3">
+        <Skeleton height={112} radius={16} style={{ flex: 1 }} />
+        <Skeleton height={112} radius={16} style={{ flex: 1 }} />
+      </View>
+      <Skeleton height={180} radius={16} />
+    </View>
   );
 }

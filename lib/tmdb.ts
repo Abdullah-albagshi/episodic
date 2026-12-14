@@ -235,10 +235,13 @@ export interface TmdbMovieDetail {
   vote_average: number;
   vote_count: number;
   genres: TmdbGenre[];
+  credits?: { cast: TmdbCastMember[] };
 }
 
 export async function getMovieDetail(id: number): Promise<TmdbMovieDetail> {
-  return tmdbFetch<TmdbMovieDetail>(`/movie/${id}`);
+  return tmdbFetch<TmdbMovieDetail>(`/movie/${id}`, {
+    append_to_response: "credits",
+  });
 }
 
 /**
