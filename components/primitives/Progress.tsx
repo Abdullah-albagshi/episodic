@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "react-i18next";
 import { Animated, Text, View } from "react-native";
 import type { ShowStatus } from "../../lib/types";
-import { useAnimatedProgress } from "../motion";
+import { IS_WEB, useAnimatedProgress } from "../motion";
 
 const STATUS_STYLES: Record<ShowStatus, string> = {
   watching: "bg-primary/20 text-primary",
@@ -39,6 +39,47 @@ export function ProgressBar({
 }) {
   const pct = total > 0 ? Math.min(1, value / total) : 0;
   const done = total > 0 && value >= total;
+  const fill = (
+    <LinearGradient
+      colors={done ? ["#3ecf8e", "#2bb57a"] : ["#9b7bff", "#7c5cff"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={{ flex: 1 }}
+    />
+  );
+  if (IS_WEB) {
+    return (
+      <View
+        className="bg-white/10 rounded-full overflow-hidden w-full"
+        style={{ height }}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: total, now: value }}
+      >
+        <View
+          className="ep-width rounded-full overflow-hidden"
+          style={{ height: "100%", width: `${pct * 100}%` }}
+        >
+          {fill}
+        </View>
+      </View>
+    );
+  }
+  return <NativeBar pct={pct} height={height} value={value} total={total} fill={fill} />;
+}
+
+function NativeBar({
+  pct,
+  height,
+  value,
+  total,
+  fill,
+}: {
+  pct: number;
+  height: number;
+  value: number;
+  total: number;
+  fill: React.ReactNode;
+}) {
   const v = useAnimatedProgress(pct);
   return (
     <View
@@ -58,12 +99,7 @@ export function ProgressBar({
           }),
         }}
       >
-        <LinearGradient
-          colors={done ? ["#3ecf8e", "#2bb57a"] : ["#9b7bff", "#7c5cff"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ flex: 1 }}
-        />
+        {fill}
       </Animated.View>
     </View>
   );

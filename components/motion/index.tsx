@@ -6,6 +6,7 @@ import {
   Easing,
   Platform,
   Pressable,
+  View,
   type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
@@ -15,6 +16,7 @@ import { haptic } from "../../lib/haptics";
 
 /** The native driver isn't available on web; Animated falls back to JS there. */
 export const NATIVE_DRIVER = Platform.OS !== "web";
+export const IS_WEB = Platform.OS === "web";
 
 /** Animated.View that understands NativeWind `className`. */
 export const AnimatedView = Animated.View;
@@ -42,6 +44,54 @@ export function prefersReducedMotion() {
  * (capped so long lists don't wait).
  */
 export function FadeIn({
+  children,
+  index = 0,
+  delay = 0,
+  offset = 8,
+  duration = 260,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  index?: number;
+  delay?: number;
+  offset?: number;
+  duration?: number;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  if (IS_WEB) {
+    // CSS animation: no per-frame JS on phones.
+    const d = delay + Math.min(index, 8) * 40;
+    return (
+      <View
+        className={`ep-fade-in ${className ?? ""}`}
+        style={[
+          d || duration !== 260
+            ? ({ animationDelay: `${d}ms`, animationDuration: `${duration}ms` } as object)
+            : null,
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    );
+  }
+  return (
+    <NativeFadeIn
+      index={index}
+      delay={delay}
+      offset={offset}
+      duration={duration}
+      className={className}
+      style={style}
+    >
+      {children}
+    </NativeFadeIn>
+  );
+}
+
+function NativeFadeIn({
   children,
   index = 0,
   delay = 0,
@@ -109,6 +159,55 @@ type ScalePressableProps = Omit<PressableProps, "style" | "children"> & {
  * Pressable that springs down slightly while held, like native iOS cards.
  */
 export function PressableScale({
+  children,
+  className,
+  style,
+  scaleTo = 0.97,
+  hapticKind = false,
+  onPressIn,
+  onPressOut,
+  onPress,
+  disabled,
+  ...rest
+}: ScalePressableProps) {
+  if (IS_WEB) {
+    // Plain Pressable + CSS :active scale. No JS animation on touch, which
+    // keeps iOS Safari responding to the first tap.
+    return (
+      <Pressable
+        {...rest}
+        disabled={disabled}
+        className={`ep-press ${scaleTo < 0.95 ? "ep-press-strong" : ""} ${className ?? ""}`}
+        style={style}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        onPress={(e: GestureResponderEvent) => {
+          if (hapticKind) haptic(hapticKind);
+          onPress?.(e);
+        }}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return (
+    <NativePressableScale
+      {...rest}
+      className={className}
+      style={style}
+      scaleTo={scaleTo}
+      hapticKind={hapticKind}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      onPress={onPress}
+      disabled={disabled}
+    >
+      {children}
+    </NativePressableScale>
+  );
+}
+
+function NativePressableScale({
   children,
   className,
   style,

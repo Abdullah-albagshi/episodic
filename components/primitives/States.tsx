@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { ReactNode, useEffect, useRef } from "react";
 import { Animated, Easing, Text, View } from "react-native";
-import { FadeIn, NATIVE_DRIVER } from "../motion";
+import { FadeIn, IS_WEB, NATIVE_DRIVER } from "../motion";
 import { Button } from "./Button";
 
 function StateIcon({
@@ -88,6 +88,7 @@ export function EmptyState({
 export function Loading({ label }: { label?: string }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (IS_WEB) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {
@@ -114,7 +115,8 @@ export function Loading({ label }: { label?: string }) {
       accessibilityLabel={label ?? "Loading"}
     >
       <Animated.View
-        style={{
+        className={IS_WEB ? "ep-pulse" : undefined}
+        style={IS_WEB ? undefined : {
           opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
           transform: [
             { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.05] }) },

@@ -9,7 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { NATIVE_DRIVER, prefersReducedMotion } from "../motion";
+import { IS_WEB, NATIVE_DRIVER, prefersReducedMotion } from "../motion";
 
 /**
  * One shared clock drives every shimmer on screen, so all the bones sweep in
@@ -48,6 +48,53 @@ function release() {
  * so swapping in the content causes no layout shift.
  */
 export function Skeleton({
+  width,
+  height,
+  radius = 10,
+  className = "",
+  style,
+}: {
+  width?: DimensionValue;
+  height?: DimensionValue;
+  radius?: number;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  if (IS_WEB) {
+    // CSS keyframes: the sweep runs on the compositor with zero JS per frame.
+    return (
+      <View
+        aria-hidden
+        className={`bg-surface2 overflow-hidden ${className}`}
+        style={[{ width, height, borderRadius: radius }, style]}
+      >
+        <View className="ep-shimmer" style={StyleSheet.absoluteFill}>
+          <LinearGradient
+            colors={[
+              "rgba(255,255,255,0)",
+              "rgba(255,255,255,0.07)",
+              "rgba(255,255,255,0)",
+            ]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <NativeSkeleton
+      width={width}
+      height={height}
+      radius={radius}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+function NativeSkeleton({
   width,
   height,
   radius = 10,

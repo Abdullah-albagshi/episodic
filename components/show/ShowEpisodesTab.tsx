@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { ActivityIndicator, Animated, Pressable, Text, View } from "react-native";
 import { formatDateYmd } from "../../lib/dates";
 import { isEpisodeReleased } from "../../lib/episodes";
@@ -17,7 +17,16 @@ export interface EpisodeSection {
 }
 
 /** Collapsible season header with its own progress and "mark season" toggle. */
-export function SeasonHeader({
+export const SeasonHeader = memo(SeasonHeaderImpl, (a, b) =>
+  a.inLibrary === b.inLibrary &&
+  a.pending === b.pending &&
+  a.section.season === b.section.season &&
+  a.section.watched === b.section.watched &&
+  a.section.total === b.section.total &&
+  a.section.collapsed === b.section.collapsed
+);
+
+function SeasonHeaderImpl({
   section,
   inLibrary,
   pending,
@@ -116,8 +125,22 @@ export function SeasonHeader({
   );
 }
 
-/** One episode: still, title, dates and a watch toggle. */
-export function EpisodeRow({
+/**
+ * One episode: still, title, dates and a watch toggle. Memoized on the fields
+ * it shows, so toggling one episode doesn't re-render the whole list.
+ */
+export const EpisodeRow = memo(EpisodeRowImpl, (a, b) =>
+  a.inLibrary === b.inLibrary &&
+  a.pending === b.pending &&
+  a.episode.watched_at === b.episode.watched_at &&
+  a.episode.title === b.episode.title &&
+  a.episode.air_date === b.episode.air_date &&
+  a.episode.still_path === b.episode.still_path &&
+  a.episode.season === b.episode.season &&
+  a.episode.number === b.episode.number
+);
+
+function EpisodeRowImpl({
   episode: item,
   inLibrary,
   pending,

@@ -29,9 +29,11 @@ export const SwipePager = forwardRef<
   const scrollRef = useRef<ScrollView>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const pages = Children.toArray(children);
+  const currentPage = useRef(initialPage);
 
   useImperativeHandle(ref, () => ({
     setPage: (index: number) => {
+      currentPage.current = index;
       if (size.width <= 0) return;
       scrollRef.current?.scrollTo({
         x: index * size.width,
@@ -43,6 +45,7 @@ export const SwipePager = forwardRef<
   const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (size.width <= 0) return;
     const index = Math.round(e.nativeEvent.contentOffset.x / size.width);
+    currentPage.current = index;
     onPageSelected(index);
   };
 
@@ -51,11 +54,15 @@ export const SwipePager = forwardRef<
       style={[{ flex: 1 }, style]}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
+        // Hidden screens report 0×0; keep the pages mounted instead of
+        // tearing them down (which lost scroll position and results).
+        if (width <= 0 || height <= 0) return;
         setSize((prev) => {
           if (prev.width === width && prev.height === height) return prev;
+          const page = prev.width > 0 ? currentPage.current : initialPage;
           requestAnimationFrame(() => {
             scrollRef.current?.scrollTo({
-              x: initialPage * width,
+              x: page * width,
               animated: false,
             });
           });
