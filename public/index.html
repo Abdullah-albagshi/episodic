@@ -37,9 +37,16 @@
         /* No rubber-band scroll or pull-to-refresh on the app shell. */
         overscroll-behavior: none;
       }
+      /* Pin the app to the screen edges. In the installed iOS app,
+         height:100% can come out shorter than the screen (by the status
+         bar), which left a gap under the tab bar. */
       #root {
         display: flex;
-        height: 100%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
         flex: 1;
       }
     </style>

@@ -224,15 +224,17 @@ export function YouSettingsTab() {
           icon={saved ? "checkmark" : "save-outline"}
           onPress={onSaveKey}
         />
-        <Pressable
-          onPress={() =>
-            Linking.openURL("https://www.themoviedb.org/settings/api")
-          }
-          className="mt-3 flex-row items-center gap-1"
-        >
-          <Ionicons name="open-outline" size={14} color="#7c5cff" />
-          <Text className="text-primary text-sm">{t("you.getKey")}</Text>
-        </Pressable>
+        {hasBuiltInTmdbKey ? null : (
+          <Pressable
+            onPress={() =>
+              Linking.openURL("https://www.themoviedb.org/settings/api")
+            }
+            className="mt-3 flex-row items-center gap-1"
+          >
+            <Ionicons name="open-outline" size={14} color="#7c5cff" />
+            <Text className="text-primary text-sm">{t("you.getKey")}</Text>
+          </Pressable>
+        )}
       </Card>
 
       <Card title={t("you.importTitle")}>
