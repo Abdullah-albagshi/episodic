@@ -114,7 +114,7 @@ Sign-in and sync use [Supabase](https://supabase.com) (free plan: 500 MB databas
 
 1. Create a free project at [supabase.com/dashboard](https://supabase.com/dashboard).
 2. In **SQL Editor**, run [`supabase/migrations/20261214000000_sync.sql`](supabase/migrations/20261214000000_sync.sql). It creates the `shows`, `episodes` and `settings` tables, locked to each user with row-level security.
-3. In **Project Settings → API**, copy the project URL and the anon (publishable) key. Put them in `.env.local` (see [`.env.example`](.env.example)), and in the same-named variables wherever you build: Cloudflare Pages, GitHub Actions variables (for the APK), or EAS.
+3. In **Project Settings → API**, copy the project URL and the anon (publishable) key. Put them in [`.env.production`](.env.production), which is committed and used by every release build (Cloudflare Pages, the APK workflow, EAS). Both values are public by design. For a different project locally, use `.env.local` (see [`.env.example`](.env.example)). Never commit the service_role / secret key.
 4. In **Authentication → URL Configuration**, set the Site URL to your web app's address and add `episodic://auth-callback` to the redirect URLs.
 5. Optional, Google sign-in: create an OAuth client in Google Cloud and enable the Google provider under **Authentication → Sign In / Providers**. Email and password sign-in works without this step.
 
@@ -130,7 +130,7 @@ Sign-in and sync use [Supabase](https://supabase.com) (free plan: 500 MB databas
 
 The web build is static files, so it runs on [Cloudflare Pages](https://pages.cloudflare.com) for free with no bandwidth limit.
 
-- **From GitHub (recommended):** in the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick this repo. Use the build command `npx expo export -p web` and the output directory `dist`, and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` as environment variables. Every push to `main` deploys, and pull requests get preview URLs.
+- **From GitHub (recommended):** in the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick this repo. Use the build command `npx expo export -p web` and the output directory `dist`. The Supabase settings come from `.env.production`, so no environment variables are needed. Every push to `main` deploys, and pull requests get preview URLs.
 - **From your machine:** `npm run deploy:web` (logs in to Cloudflare through `wrangler` the first time).
 
 `public/_headers` keeps `index.html` and the service worker uncached so each deploy shows up on the next launch, and caches the hashed bundles for a year. Unknown paths fall back to `index.html` automatically, because the build has no `404.html`. After deploying, add the `*.pages.dev` address (or your own domain) as the Site URL in Supabase.
