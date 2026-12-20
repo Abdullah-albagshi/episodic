@@ -247,7 +247,7 @@ export async function getMovieDetail(id: number): Promise<TmdbMovieDetail> {
 /**
  * Fetch every episode for a show and return them as unwatched Episode rows
  * ready to be stored. Season 0 ("specials") is skipped unless `includeSpecials`
- * is set — used by the importer to recover watched specials.
+ * is set. Used by the importer to recover watched specials.
  */
 export async function getAllEpisodes(
   showId: number,

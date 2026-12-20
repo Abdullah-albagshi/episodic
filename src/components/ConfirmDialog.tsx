@@ -40,7 +40,7 @@ export function ConfirmHost() {
   return (
     <Dialog open={request != null} onOpenChange={(open) => !open && close(null)}>
       {request && (
-        <DialogContent showCloseButton={false} className="max-w-sm rounded-3xl border-white/5 bg-popover">
+        <DialogContent showCloseButton={false} className="max-w-sm rounded-3xl border-foreground/5 bg-popover">
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription>{request.message}</DialogDescription>

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { haptic } from "@/lib/haptics";
 import { posterUrl, stillUrl } from "@/lib/tmdb";
-import type { Episode, Show, ShowStatus } from "@/lib/types";
+import type { Episode, Show } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** An image that fades in over a shimmer once it has loaded, so nothing jumps. */
@@ -83,23 +83,6 @@ export function EpisodeStill({ path, className, children }: { path: string | nul
   );
 }
 
-const STATUS_STYLES: Record<ShowStatus, string> = {
-  watching: "bg-primary/20 text-primary",
-  plan: "bg-warning/20 text-warning",
-  paused: "bg-[#5b8def]/20 text-[#5b8def]",
-  completed: "bg-success/20 text-success",
-  dropped: "bg-muted-foreground/20 text-muted-foreground",
-};
-
-export function StatusPill({ status }: { status: ShowStatus }) {
-  const { t } = useTranslation();
-  return (
-    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS_STYLES[status])}>
-      {t(`status.${status}`)}
-    </span>
-  );
-}
-
 /** Rounded progress track with a gradient fill that grows smoothly. */
 export function ProgressBar({ value, total, className }: { value: number; total: number; className?: string }) {
   const pct = total > 0 ? Math.min(1, value / total) : 0;
@@ -110,12 +93,12 @@ export function ProgressBar({ value, total, className }: { value: number; total:
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={value}
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-white/10", className)}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-foreground/10", className)}
     >
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-500 ease-out",
-          done ? "bg-gradient-to-r from-[#3ecf8e] to-[#2bb57a]" : "bg-gradient-to-r from-[#9b7bff] to-[#7c5cff]",
+          done ? "ep-grad-success" : "ep-grad-primary",
         )}
         style={{ width: `${pct * 100}%` }}
       />
@@ -152,7 +135,7 @@ export function WatchCheck({
       key={checked ? "on" : "off"}
       className={cn(
         "grid place-items-center rounded-full transition-colors",
-        checked ? "ep-pop bg-success text-background" : "border-2 border-white/30",
+        checked ? "ep-pop bg-success text-background" : "border-2 border-foreground/30",
       )}
       style={{ width: size, height: size }}
     >
@@ -233,7 +216,7 @@ export function EpisodeProgressCard({
       onClick={onOpen}
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
       aria-label={show.title}
-      className="flex cursor-pointer overflow-hidden rounded-3xl border border-white/5 bg-card transition-transform duration-150 select-none active:scale-[0.98]"
+      className="flex cursor-pointer overflow-hidden rounded-3xl border border-foreground/5 bg-card transition-transform duration-150 select-none active:scale-[0.98]"
     >
       <Poster path={show.poster_path} size="w185" title={show.title} className="min-h-[136px] w-[88px] shrink-0 self-stretch" />
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3">

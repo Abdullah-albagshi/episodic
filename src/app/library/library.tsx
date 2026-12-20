@@ -30,7 +30,7 @@ function GridItem({ entry }: { entry: LibraryEntry }) {
   const pct = totalCount > 0 ? Math.min(1, watchedCount / totalCount) : 0;
   return (
     <Link href={hrefFor(entry)} aria-label={entry.show.title} className="block transition-transform active:scale-95 [content-visibility:auto] [contain-intrinsic-size:auto_220px]">
-      <div className="relative overflow-hidden rounded-2xl border border-white/5">
+      <div className="relative overflow-hidden rounded-2xl border border-foreground/5">
         <Poster path={entry.show.poster_path} title={entry.show.title} className="aspect-[2/3] w-full" />
         {totalCount > 0 && entry.show.media_type !== "movie" && (
           <div className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
@@ -218,14 +218,14 @@ export default function LibraryScreen() {
         <button
           type="button"
           onClick={() => setFilterOpen(true)}
-          className="flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/5 bg-card ps-3 pe-2.5 font-medium transition-transform active:scale-95"
+          className="flex h-9 shrink-0 items-center gap-2 rounded-full border border-foreground/5 bg-card ps-3 pe-2.5 font-medium transition-transform active:scale-95"
         >
           <SlidersHorizontal className="size-4" />
           {labels[filter]}
           {counts[filter] > 0 && ` · ${counts[filter]}`}
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </button>
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/5 bg-card px-3 focus-within:border-primary/60">
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-foreground/5 bg-card px-3 focus-within:border-primary/60">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -237,7 +237,7 @@ export default function LibraryScreen() {
           />
           {query && (
             <button type="button" aria-label={t("search.clear")} onClick={() => setQuery("")}>
-              <XCircle className="size-4 text-[#6f6f88]" />
+              <XCircle className="size-4 text-muted-foreground/80" />
             </button>
           )}
         </label>

@@ -461,7 +461,7 @@ export const getEpisodes = (showId: number) => backend.getEpisodes(showId);
 export const upsertEpisodes = (episodes: Episode[]) =>
   backend.upsertEpisodes(episodes);
 
-/** Regular seasons only — specials (season 0) don't block completion. */
+/** Regular seasons only: specials (season 0) don't block completion. */
 function isMainSeason(season: number): boolean {
   return season > 0;
 }
@@ -475,7 +475,7 @@ function isReleased(airDate: string | null): boolean {
 
 /**
  * True when every released main-season episode is watched.
- * Specials and unaired future episodes don't count — so unfinished airings
+ * Specials and unaired future episodes don't count, so unfinished airings
  * stay watching, and missing specials don't block completion.
  */
 function isFullyWatched(episodes: Episode[]): boolean {
@@ -488,7 +488,7 @@ function isFullyWatched(episodes: Episode[]): boolean {
 /**
  * Auto-mark a show completed once all main seasons are watched.
  * When `demote` is true (manual watch toggles), unwatching moves completed
- * back to watching. Import/startup reconciliation only promotes — it must not
+ * back to watching. Import/startup reconciliation only promotes; it must not
  * wipe TV Time "archived" status when TMDB matching is incomplete.
  */
 export async function syncShowCompletion(

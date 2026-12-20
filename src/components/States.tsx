@@ -100,7 +100,7 @@ export function Shimmer({ className, style }: { className?: string; style?: CSSP
 /** Same footprint as an EpisodeProgressCard, so nothing moves when data arrives. */
 export function ProgressCardSkeleton() {
   return (
-    <div className="flex overflow-hidden rounded-3xl border border-white/5 bg-card">
+    <div className="flex overflow-hidden rounded-3xl border border-foreground/5 bg-card">
       <Shimmer className="min-h-[136px] w-[88px] rounded-none" />
       <div className="flex flex-1 flex-col justify-between gap-2 p-3">
         <Shimmer className="h-4 w-2/3" />

@@ -60,8 +60,13 @@ function ShowInfo({ detail }: { detail: TmdbShowDetail | null | undefined }) {
   );
 }
 
+/** Keyed by id so a different show starts fresh (tab, sheets, collapsed seasons) even though the page stays mounted. */
 export default function ShowScreen() {
   const showId = Number(useSearchParams().get("id"));
+  return <ShowDetail key={showId} showId={showId} />;
+}
+
+function ShowDetail({ showId }: { showId: number }) {
   const { t } = useTranslation();
   const goBack = useGoBack();
   const hasKey = useHasTmdbKey();

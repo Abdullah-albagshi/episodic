@@ -36,7 +36,7 @@ export const SeasonHeader = memo(function SeasonHeader({
   const allWatched = s.watched === s.total && s.total > 0;
   return (
     <div className="px-4 pt-4 pb-1">
-      <div className="flex items-center rounded-2xl border border-white/5 bg-card pe-2">
+      <div className="flex items-center rounded-2xl border border-foreground/5 bg-card pe-2">
         <button
           type="button"
           aria-expanded={!s.collapsed}
@@ -77,7 +77,7 @@ export const SeasonHeader = memo(function SeasonHeader({
             ) : allWatched ? (
               <CircleCheckBig className="ep-pop size-[26px] text-success" />
             ) : (
-              <CircleCheck className="size-[26px] text-[#6b6b85]" />
+              <CircleCheck className="size-[26px] text-muted-foreground/70" />
             )}
           </button>
         )}
@@ -119,7 +119,7 @@ export const EpisodeRow = memo(
         onClick={press}
         onKeyDown={(ev) => (ev.key === " " || ev.key === "Enter") && (ev.preventDefault(), press())}
         aria-label={t("show.episodeAria", { n: e.number, title: e.title ?? "" })}
-        className={cn("flex items-center gap-3 px-4 py-2 select-none [content-visibility:auto] [contain-intrinsic-size:auto_74px]", inLibrary && "cursor-pointer active:bg-white/5")}
+        className={cn("flex items-center gap-3 px-4 py-2 select-none [content-visibility:auto] [contain-intrinsic-size:auto_74px]", inLibrary && "cursor-pointer active:bg-foreground/5")}
       >
         <EpisodeStill path={e.still_path} className={cn("h-[58px] w-[104px] shrink-0 rounded-xl", !released && "opacity-60")}>
           <span className="absolute start-1.5 bottom-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white" dir="ltr">

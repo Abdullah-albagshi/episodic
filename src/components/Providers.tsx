@@ -24,11 +24,12 @@ async function onRemoteChange() {
 
 function AppToaster() {
   const locale = useAppStore((s) => s.locale);
+  const dark = useAppStore((s) => s.dark);
   return (
     <Toaster
       position="top-center"
       dir={locale === "ar" ? "rtl" : "ltr"}
-      theme="dark"
+      theme={dark ? "dark" : "light"}
       richColors
       closeButton
       offset="max(env(safe-area-inset-top), 12px)"

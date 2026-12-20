@@ -42,7 +42,7 @@ export function DetailHero({
           size="w342"
           title={title}
           eager
-          className="aspect-[2/3] w-28 shrink-0 rounded-2xl border border-white/10 shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
+          className="aspect-[2/3] w-28 shrink-0 rounded-2xl border border-foreground/10 shadow-[0_8px_24px_rgb(0_0_0/0.5)]"
         />
         <div className="min-w-0 flex-1 pb-1">
           {badge && (
@@ -73,7 +73,7 @@ export function WatchProgress({ watched, total }: { watched: number; total: numb
   const { t } = useTranslation();
   const pct = total > 0 ? Math.round((watched / total) * 100) : 0;
   return (
-    <div className="mt-4 rounded-2xl border border-white/5 bg-card px-4 py-3">
+    <div className="mt-4 rounded-2xl border border-foreground/5 bg-card px-4 py-3">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-[13px] font-semibold">{t("show.episodesWatched", { watched, total })}</span>
         <span className={cn("text-[13px] font-bold", pct === 100 ? "text-success" : "text-primary")}>{pct}%</span>
@@ -84,7 +84,7 @@ export function WatchProgress({ watched, total }: { watched: number; total: numb
 }
 
 const PRIMARY_PILL =
-  "flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#8b6bff] to-[#6a46f5] px-4 text-[15px] font-bold text-white shadow-[0_6px_20px_rgb(124_92_255/0.35)] transition-transform active:scale-[0.97] disabled:opacity-50";
+  "flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl ep-grad-primary px-4 text-[15px] font-bold text-primary-foreground shadow-[0_6px_20px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-transform active:scale-[0.97] disabled:opacity-50";
 
 /** Big pill showing the current status; opens the status sheet. */
 export function StatusButton({ status, onClick }: { status: ShowStatus; onClick: () => void }) {

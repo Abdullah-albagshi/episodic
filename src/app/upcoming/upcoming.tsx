@@ -86,7 +86,7 @@ export default function UpcomingScreen() {
                     <Link
                       key={`${item.show.id}:${item.episode.season}:${item.episode.number}`}
                       href={`/show?id=${item.show.id}`}
-                      className="ep-fade-in flex items-center overflow-hidden rounded-3xl border border-white/5 bg-card transition-transform active:scale-[0.98]"
+                      className="ep-fade-in flex items-center overflow-hidden rounded-3xl border border-foreground/5 bg-card transition-transform active:scale-[0.98]"
                       style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
                     >
                       <Poster path={item.show.poster_path} size="w185" title={item.show.title} className="h-[88px] w-[60px] shrink-0" />
@@ -117,7 +117,7 @@ export default function UpcomingScreen() {
                       <div
                         className={cn(
                           "me-3 grid h-14 w-[52px] shrink-0 place-content-center rounded-2xl text-center",
-                          today ? "bg-primary text-white" : "bg-secondary",
+                          today ? "bg-primary text-primary-foreground" : "bg-secondary",
                         )}
                       >
                         <span className={cn("text-[10px] font-bold uppercase", !today && "text-muted-foreground")}>{formatMonthShort(air)}</span>

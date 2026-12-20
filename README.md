@@ -15,6 +15,7 @@ Episodic is an installable web app (PWA) made for the iPhone home screen. It als
 - **You**: stats, watch history, account and settings.
 - **Import from TV Time**: dry-run preview, parallel import with cancel, and manual TMDB rematch for unmatched titles.
 - **Backup and restore**: export the whole library to JSON.
+- **Themes**: six built-in themes (four dark, two light), Auto to follow the phone, and your own themes with a colour editor that checks readability.
 - **English and Arabic**, with right-to-left layout.
 
 ## Tech stack

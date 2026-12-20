@@ -144,11 +144,11 @@ export function CollapsibleDetail<T extends string>({
           {backdrop ? (
             <FadeImg src={backdrop} className="size-full" eager />
           ) : (
-            <div className="size-full bg-gradient-to-b from-[#2b1d63] to-card" />
+            <div className="size-full bg-gradient-to-b from-primary/35 to-card" />
           )}
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background/55 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,rgb(11_11_18/0.7)_75%,var(--background))]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,color-mix(in_oklab,var(--background)_70%,transparent)_75%,var(--background))]" />
       </div>
 
       <div className="relative -mt-[clamp(91px,27vw,160px)]">{hero}</div>
