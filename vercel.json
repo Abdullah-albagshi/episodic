@@ -3,10 +3,16 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "next build",
+  "outputDirectory": ".next",
   "headers": [
     {
       "source": "/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }
