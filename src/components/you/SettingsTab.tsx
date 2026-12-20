@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AppLocale } from "@/lib/i18n";
 import { useInstallPrompt } from "@/lib/pwa";
+import { formatLongDate } from "@/lib/dates";
 import { useClearAll, useExportBackup, useRestoreBackup } from "@/lib/queries";
 import { hasBuiltInTmdbKey, useAppStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { AccountCard } from "./AccountCard";
 import { Card } from "./Card";
+import { ThemeCard } from "./ThemeCard";
 
 export function SettingsTab() {
   const { t } = useTranslation();
@@ -52,8 +54,6 @@ export function SettingsTab() {
     });
   }
 
-  const version = [process.env.NEXT_PUBLIC_APP_VERSION, process.env.NEXT_PUBLIC_APP_COMMIT].filter(Boolean).join(" · ");
-
   return (
     <div className="grid gap-4 p-4 pt-2">
       <AccountCard />
@@ -70,7 +70,7 @@ export function SettingsTab() {
                 onClick={() => !active && void setLocale(code)}
                 className={cn(
                   "h-11 flex-1 rounded-xl font-semibold transition-colors active:scale-[0.98]",
-                  active ? "bg-primary text-white" : "bg-secondary",
+                  active ? "bg-primary text-primary-foreground" : "bg-secondary",
                 )}
               >
                 {code === "en" ? t("you.english") : t("you.arabic")}
@@ -79,6 +79,8 @@ export function SettingsTab() {
           })}
         </div>
       </Card>
+
+      <ThemeCard />
 
       {installMode !== "unavailable" && (
         <Card title={t("you.installTitle")}>
@@ -151,11 +153,27 @@ export function SettingsTab() {
         </Button>
       </Card>
 
-      <p className="mb-2 text-center text-xs text-muted-foreground">
-        {t("you.footer")}
-        {version && <span dir="ltr"> · v{version}</span>}
-      </p>
+      <AppVersion />
     </div>
+  );
+}
+
+/** "Episodic · Version 2.0.0 (a1b2c3d)" and the build day, so it's clear which deploy a phone runs. */
+function AppVersion() {
+  const { t } = useTranslation();
+  const commit = process.env.NEXT_PUBLIC_APP_COMMIT;
+  const builtAt = process.env.NEXT_PUBLIC_BUILT_AT;
+  return (
+    <p className="mb-2 text-center text-xs text-muted-foreground">
+      Episodic · {t("update.version", { version: process.env.NEXT_PUBLIC_APP_VERSION })}
+      {commit && <span dir="ltr"> ({commit})</span>}
+      {builtAt && (
+        <>
+          <br />
+          {t("update.built", { date: formatLongDate(Date.parse(builtAt)) })}
+        </>
+      )}
+    </p>
   );
 }
 

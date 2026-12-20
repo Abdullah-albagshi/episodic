@@ -57,13 +57,13 @@ export function Sheet({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           className={cn(
-            "pb-safe fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-lg touch-pan-y overflow-y-auto rounded-t-[28px] border border-white/5 bg-popover px-4 pt-2 shadow-2xl outline-none",
+            "pb-safe fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-lg touch-pan-y overflow-y-auto rounded-t-[28px] border border-foreground/5 bg-popover px-4 pt-2 shadow-2xl outline-none",
             "transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]",
             "data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom",
             "sm:bottom-6 sm:rounded-[28px]",
           )}
         >
-          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/20" aria-hidden />
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-foreground/20" aria-hidden />
           <DialogPrimitive.Title className="mb-1 text-lg font-bold">{title}</DialogPrimitive.Title>
           {description ? (
             <DialogPrimitive.Description className="mb-3 text-sm text-muted-foreground">{description}</DialogPrimitive.Description>

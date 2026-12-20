@@ -42,7 +42,6 @@
     "noKeySubtitle": "Search uses The Movie Database. Add a free API key in You to start finding titles.",
     "errorTitle": "Search failed",
     "noResults": "No results",
-    "searching": "Searching…",
     "findMovie": "Find a movie",
     "findShow": "Find a show",
     "hint": "Search The Movie Database by title, then tap + to track it.",
@@ -128,7 +127,6 @@
     "installButton": "Install Episodic",
     "installIosHint": "In Safari, tap the Share button, then \"Add to Home Screen\".",
     "installDone": "Episodic is installed on this device.",
-    "footer": "Episodic · local-first TV tracker",
     "backupRestored": "Backup restored",
     "dataCleared": "All data cleared",
     "hoursAcross": "{{hours}} hours across {{episodes}} episodes · from TV Time",
@@ -140,7 +138,61 @@
     "clearAllConfirm": "Delete ALL shows and watch history? This can't be undone.",
     "delete": "Delete everything",
     "clearFailed": "Couldn't clear data",
-    "exportFailed": "Couldn't export"
+    "exportFailed": "Couldn't export",
+    "theme": "Theme",
+    "themeHint": "Colours for the whole app.",
+    "themes": {
+      "auto": "Auto",
+      "midnight": "Midnight",
+      "noir": "Noir",
+      "ocean": "Ocean",
+      "ember": "Ember",
+      "daylight": "Daylight",
+      "sakura": "Sakura"
+    },
+    "customTheme": {
+      "new": "New theme",
+      "edit": "Edit theme",
+      "editNamed": "Edit “{{name}}”",
+      "customize": "Customize {{name}} colours",
+      "copyName": "My {{name}}",
+      "name": "Name",
+      "namePlaceholder": "e.g. Forest green",
+      "startFrom": "Start from",
+      "startFromHint": "Picks the starting colours and the status colours (watching, completed, dropped).",
+      "colors": {
+        "background": "Background",
+        "card": "Cards",
+        "foreground": "Text",
+        "primary": "Main colour",
+        "highlight": "Highlight"
+      },
+      "hints": {
+        "background": "Behind everything",
+        "card": "Cards, sheets and the tab bar",
+        "foreground": "Titles and episode names",
+        "primary": "Buttons, tabs and progress",
+        "highlight": "New-episode badges"
+      },
+      "previewTitle": "Severance",
+      "previewFaded": "S2 · E4 · 3 left",
+      "previewTag": "New",
+      "previewLink": "See all",
+      "previewMuted": "Faded text on a soft box",
+      "readability": "Easy to read",
+      "checks": {
+        "text": "Text on background",
+        "textOnCard": "Text on cards",
+        "faded": "Faded text",
+        "button": "Button text",
+        "main": "Main colour on cards"
+      },
+      "fix": "Fix readability",
+      "saved": "Theme saved",
+      "savedFixed": "Theme saved. Some colours were adjusted so text stays readable.",
+      "deleted": "Deleted “{{name}}”",
+      "thisDevice": "Your own themes are saved on this device."
+    }
   },
   "status": {
     "watching": "Watching",
@@ -158,7 +210,6 @@
     "status": "Status",
     "remove": "Remove from library",
     "synopsis": "Synopsis",
-    "genres": "Genres",
     "details": "Details",
     "cast": "Cast",
     "reviews": "Reviews",
@@ -205,9 +256,10 @@
   "common": {
     "tryAgain": "Try again",
     "cancel": "Cancel",
-    "loading": "Loading…",
     "back": "Back",
-    "tryAgainHint": "Please try again."
+    "tryAgainHint": "Please try again.",
+    "save": "Save",
+    "delete": "Delete"
   },
   "account": {
     "title": "Account & sync",
@@ -258,7 +310,9 @@
   "update": {
     "available": "New version available",
     "description": "Update to get the latest fixes.",
-    "action": "Update"
+    "action": "Update",
+    "version": "Version {{version}}",
+    "built": "Updated {{date}}"
   },
   "card": {
     "completed": "Completed",

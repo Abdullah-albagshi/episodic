@@ -24,6 +24,11 @@ export function formatMonthShort(isoDate: string): string {
   return new Date(isoDate + "T00:00:00").toLocaleDateString(localeWithGregory(), { month: "short" });
 }
 
+/** e.g. "Dec 20, 2026", for the build date under the version. */
+export function formatLongDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(localeWithGregory(), { month: "short", day: "numeric", year: "numeric" });
+}
+
 /** Local YYYY-MM-DD from an epoch-ms timestamp (Gregorian). */
 export function formatDateYmd(ms: number): string {
   const d = new Date(ms);
@@ -34,7 +39,7 @@ export function formatDateYmd(ms: number): string {
   return `${y}-${m}-${day}`;
 }
 
-/** e.g. "March 2024" — for "member since" style labels. */
+/** e.g. "March 2024", for "member since" style labels. */
 export function formatMonthYear(ms: number): string {
   return new Date(ms).toLocaleDateString(localeWithGregory(), {
     month: "long",
@@ -42,7 +47,7 @@ export function formatMonthYear(ms: number): string {
   });
 }
 
-/** e.g. "Mon, Mar 15" — upcoming air dates. */
+/** e.g. "Mon, Mar 15", for upcoming air dates. */
 export function formatShortWeekdayDate(isoDate: string): string {
   return new Date(isoDate + "T00:00:00").toLocaleDateString(localeWithGregory(), {
     weekday: "short",

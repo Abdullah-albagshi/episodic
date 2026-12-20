@@ -4,10 +4,12 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Episodic's dark palette, as shadcn tokens. The app is dark only, like a
- * cinema; --highlight is the pink used for "new" and progress accents.
+ * Themes, as shadcn tokens. :root is the default "midnight" theme; the others
+ * override it under [data-theme] (list in src/lib/themes.ts). --highlight is the
+ * colour of "new" badges and accents; --info marks paused shows.
  */
-:root {
+:root,
+[data-theme="midnight"] {
   --radius: 0.875rem;
   --background: #0b0b12;
   --foreground: #f2f2f7;
@@ -26,12 +28,139 @@
   --destructive: #ff4d6a;
   --success: #3ecf8e;
   --warning: #f5a524;
+  --info: #5b8def;
   --highlight: #ff5c8a;
+  --highlight-foreground: #ffffff;
   --tab-active: #a48bff;
   --border: #2a2a3a;
   --input: #2a2a3a;
   --ring: #7c5cff;
   color-scheme: dark;
+}
+
+[data-theme="noir"] {
+  --background: #000000;
+  --foreground: #f5f5f5;
+  --card: #0f0f10;
+  --card-foreground: #f5f5f5;
+  --popover: #161617;
+  --popover-foreground: #f5f5f5;
+  --primary: #f5c518;
+  --primary-foreground: #121212;
+  --secondary: #1a1a1c;
+  --secondary-foreground: #f5f5f5;
+  --muted: #1a1a1c;
+  --muted-foreground: #9e9ea6;
+  --accent: #1f1f22;
+  --accent-foreground: #f5f5f5;
+  --highlight: #ff4f5e;
+  --highlight-foreground: #ffffff;
+  --tab-active: #f5c518;
+  --border: #262629;
+  --input: #2c2c30;
+  --ring: #f5c518;
+}
+
+[data-theme="ocean"] {
+  --background: #061420;
+  --foreground: #eaf4fb;
+  --card: #0c1f2e;
+  --card-foreground: #eaf4fb;
+  --popover: #10263a;
+  --popover-foreground: #eaf4fb;
+  --primary: #1fb6d0;
+  --primary-foreground: #04121c;
+  --secondary: #13293b;
+  --secondary-foreground: #eaf4fb;
+  --muted: #13293b;
+  --muted-foreground: #8fabbf;
+  --accent: #173247;
+  --accent-foreground: #eaf4fb;
+  --highlight: #ff8a5c;
+  --highlight-foreground: #1c0a02;
+  --tab-active: #5fd4e8;
+  --border: #1d3549;
+  --input: #23405a;
+  --ring: #1fb6d0;
+}
+
+[data-theme="ember"] {
+  --background: #120c09;
+  --foreground: #f7eee8;
+  --card: #1e1510;
+  --card-foreground: #f7eee8;
+  --popover: #261a14;
+  --popover-foreground: #f7eee8;
+  --primary: #ff7a2f;
+  --primary-foreground: #1a0d05;
+  --secondary: #2a1d16;
+  --secondary-foreground: #f7eee8;
+  --muted: #2a1d16;
+  --muted-foreground: #b89f91;
+  --accent: #31221a;
+  --accent-foreground: #f7eee8;
+  --highlight: #ffc145;
+  --highlight-foreground: #1f1400;
+  --tab-active: #ff9a5c;
+  --border: #3a2a20;
+  --input: #463327;
+  --ring: #ff7a2f;
+}
+
+/* Light themes: deeper status colours so they still read on white. */
+[data-theme="daylight"],
+[data-theme="sakura"] {
+  --destructive: #d42c47;
+  --success: #12875a;
+  --warning: #b26a00;
+  --info: #2f6fd6;
+  color-scheme: light;
+}
+
+[data-theme="daylight"] {
+  --background: #f5f4fa;
+  --foreground: #17161f;
+  --card: #ffffff;
+  --card-foreground: #17161f;
+  --popover: #ffffff;
+  --popover-foreground: #17161f;
+  --primary: #6a4cf5;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe9f4;
+  --secondary-foreground: #17161f;
+  --muted: #ebe9f4;
+  --muted-foreground: #5d5b6e;
+  --accent: #e6e2f8;
+  --accent-foreground: #17161f;
+  --highlight: #d92d63;
+  --highlight-foreground: #ffffff;
+  --tab-active: #5b3df0;
+  --border: #dddae9;
+  --input: #d2cfe2;
+  --ring: #6a4cf5;
+}
+
+[data-theme="sakura"] {
+  --background: #fff5f7;
+  --foreground: #2a1720;
+  --card: #ffffff;
+  --card-foreground: #2a1720;
+  --popover: #ffffff;
+  --popover-foreground: #2a1720;
+  --primary: #d6336c;
+  --primary-foreground: #ffffff;
+  --secondary: #fbe7ed;
+  --secondary-foreground: #2a1720;
+  --muted: #fbe7ed;
+  --muted-foreground: #7a5664;
+  --accent: #f9dde6;
+  --accent-foreground: #2a1720;
+  --highlight: #7c5cff;
+  --highlight-foreground: #ffffff;
+  --tab-active: #c2255c;
+  --border: #f1d3dd;
+  --input: #e9c4d1;
+  --ring: #d6336c;
 }
 
 @theme inline {
@@ -53,7 +182,9 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-tab-active: var(--tab-active);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -112,7 +243,7 @@
   select {
     font-size: max(16px, 1em);
   }
-  /* Thin scrollbars that match the dark surface (desktop). */
+  /* Thin scrollbars that match the theme (desktop). */
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
@@ -172,8 +303,16 @@ body [data-sonner-toaster] {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 7%, transparent), transparent);
   animation: ep-shimmer 1.3s ease-in-out infinite;
+}
+
+/* Progress bars and the main button: a slightly lighter shade sweeping into the colour. */
+.ep-grad-primary {
+  background-image: linear-gradient(to right, color-mix(in oklab, var(--primary), white 18%), var(--primary));
+}
+.ep-grad-success {
+  background-image: linear-gradient(to right, var(--success), color-mix(in oklab, var(--success), black 12%));
 }
 
 /* Watched check: a short pop when it turns on. */

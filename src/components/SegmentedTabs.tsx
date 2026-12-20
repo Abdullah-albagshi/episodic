@@ -45,7 +45,7 @@ export function SegmentedTabs<T extends string>({
       role="tablist"
       className={cn(
         "relative flex",
-        segmented ? "rounded-full bg-secondary p-1" : "gap-6 border-b border-white/5 px-4",
+        segmented ? "rounded-full bg-secondary p-1" : "gap-6 border-b border-foreground/5 px-4",
         className,
       )}
     >
@@ -83,7 +83,7 @@ export function SegmentedTabs<T extends string>({
           >
             {tab.label}
             {tab.badge != null && tab.badge > 0 && (
-              <span className="rounded-full bg-highlight px-1.5 text-[11px] leading-[18px] font-bold text-white">
+              <span className="rounded-full bg-highlight px-1.5 text-[11px] leading-[18px] font-bold text-highlight-foreground">
                 {tab.badge}
               </span>
             )}

@@ -39,10 +39,3 @@ export function skippedPriorInSeason(
     )
     .sort((a, b) => a.number - b.number);
 }
-
-export function episodesInSeason(
-  episodes: Episode[],
-  season: number
-): Episode[] {
-  return episodes.filter((e) => e.season === season);
-}

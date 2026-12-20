@@ -1,6 +1,17 @@
 import { create } from "zustand";
 import { getSetting, setSetting } from "./db";
 import { deviceLocale, setAppLocale, type AppLocale } from "./i18n";
+import {
+  applyTheme,
+  DEFAULT_THEME,
+  loadCustomThemes,
+  saveCustomThemes,
+  savedTheme,
+  THEME_STORAGE_KEY,
+  type CustomTheme,
+  type ThemeId,
+  type ThemePref,
+} from "./themes";
 import type { ShowStatus } from "./types";
 
 export const TMDB_KEY_SETTING = "tmdb_api_key";
@@ -39,6 +50,13 @@ interface AppState {
   skipEpisodePrompt: SkipEpisodePrompt;
   /** UI language. */
   locale: AppLocale;
+  /** Chosen theme: built-in id, custom id or "auto". Kept on this device only. */
+  theme: ThemePref;
+  /** The built-in theme underneath what's showing ("auto" and custom themes resolved). */
+  resolved: ThemeId;
+  dark: boolean;
+  /** Themes made on this device. */
+  customThemes: CustomTheme[];
 
   hydrate: () => Promise<void>;
   setApiKey: (key: string) => Promise<void>;
@@ -46,20 +64,28 @@ interface AppState {
   setLibraryView: (view: LibraryView) => void;
   setSkipEpisodePrompt: (value: SkipEpisodePrompt) => Promise<void>;
   setLocale: (locale: AppLocale) => Promise<void>;
+  setTheme: (theme: ThemePref) => void;
+  /** Adds or replaces a custom theme and switches to it. */
+  saveCustomTheme: (theme: CustomTheme) => void;
+  deleteCustomTheme: (id: string) => void;
 }
 
 /**
  * Global client-side state. Server/DB state lives in React Query; this store is
  * only for values that are shared across screens and change independently of a
- * fetch: the TMDB key and the library filter.
+ * fetch: the TMDB key, the library filter, language and theme.
  */
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   apiKey: null,
   hydrated: false,
   libraryFilter: "all",
   libraryView: "grid",
   skipEpisodePrompt: "ask",
   locale: "en",
+  theme: DEFAULT_THEME,
+  resolved: DEFAULT_THEME,
+  dark: true,
+  customThemes: [],
 
   hydrate: async () => {
     const [key, view, skipPrompt, savedLocale] = await Promise.all([
@@ -71,7 +97,20 @@ export const useAppStore = create<AppState>((set) => ({
     const locale: AppLocale =
       savedLocale === "ar" || savedLocale === "en" ? savedLocale : deviceLocale();
     await setAppLocale(locale);
+    const customThemes = loadCustomThemes();
+    const theme = savedTheme(customThemes);
+    const { base, dark } = applyTheme(theme, customThemes);
+    // "Auto" follows the phone switching between light and dark.
+    window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (get().theme !== "auto") return;
+      const next = applyTheme("auto");
+      set({ resolved: next.base, dark: next.dark });
+    });
     set({
+      theme,
+      resolved: base,
+      dark,
+      customThemes,
       apiKey: key,
       libraryView: LIBRARY_VIEWS.includes(view as LibraryView)
         ? (view as LibraryView)
@@ -104,6 +143,29 @@ export const useAppStore = create<AppState>((set) => ({
     await setSetting(LOCALE_SETTING, locale);
     await setAppLocale(locale);
     set({ locale });
+  },
+
+  setTheme: (theme) => {
+    const { base, dark } = applyTheme(theme, get().customThemes);
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    set({ theme, resolved: base, dark });
+  },
+
+  saveCustomTheme: (custom) => {
+    const list = get().customThemes;
+    const customThemes = list.some((c) => c.id === custom.id)
+      ? list.map((c) => (c.id === custom.id ? custom : c))
+      : [...list, custom];
+    saveCustomThemes(customThemes);
+    set({ customThemes });
+    get().setTheme(custom.id as ThemePref);
+  },
+
+  deleteCustomTheme: (id) => {
+    const customThemes = get().customThemes.filter((c) => c.id !== id);
+    saveCustomThemes(customThemes);
+    set({ customThemes });
+    if (get().theme === id) get().setTheme((customThemes.at(-1)?.id as ThemePref) ?? DEFAULT_THEME);
   },
 }));
 

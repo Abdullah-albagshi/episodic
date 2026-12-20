@@ -31,7 +31,7 @@ function WatchedToggle({ watched, pending, onToggle }: { watched: boolean; pendi
       }}
       className={cn(
         "flex h-12 items-center justify-center gap-2 rounded-2xl border px-4 font-bold transition-transform active:scale-[0.97]",
-        watched ? "border-success/30 bg-success/15 text-success" : "border-white/10 bg-card",
+        watched ? "border-success/30 bg-success/15 text-success" : "border-foreground/10 bg-card",
       )}
     >
       {watched ? <CheckCircle2 key="on" className="ep-pop size-[22px]" /> : <Circle className="size-[22px] text-muted-foreground" />}
@@ -40,8 +40,13 @@ function WatchedToggle({ watched, pending, onToggle }: { watched: boolean; pendi
   );
 }
 
+/** Keyed by id so a different movie starts fresh (tab, sheets, collapsed seasons) even though the page stays mounted. */
 export default function MovieScreen() {
   const movieId = Number(useSearchParams().get("id"));
+  return <MovieDetail key={movieId} movieId={movieId} />;
+}
+
+function MovieDetail({ movieId }: { movieId: number }) {
   const { t } = useTranslation();
   const goBack = useGoBack();
   const hasKey = useHasTmdbKey();

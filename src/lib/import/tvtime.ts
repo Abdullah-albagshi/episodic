@@ -71,20 +71,20 @@ export interface ParsedShow {
  * the others (when supplied) improve status detection and validation.
  */
 export interface TvTimeFiles {
-  /** tracking-prod-records-v2.csv — the watch log (required). */
+  /** tracking-prod-records-v2.csv: the watch log (required). */
   tracking: string;
   /**
-   * tracking-prod-records.csv (v1) — movie watch/follow log. Kept even when
+   * tracking-prod-records.csv (v1): movie watch/follow log. Kept even when
    * v2 is used for shows, because movies live in the v1 file.
    */
   trackingMovies?: string;
-  /** user_tv_show_data.csv — per-show `nb_episodes_seen` + follow flags. */
+  /** user_tv_show_data.csv: per-show `nb_episodes_seen` + follow flags. */
   userShowData?: string;
-  /** followed_tv_show.csv — active/archived status per show. */
+  /** followed_tv_show.csv: active/archived status per show. */
   followed?: string;
-  /** user_show_special_status.csv — e.g. for_later → plan. */
+  /** user_show_special_status.csv: e.g. for_later → plan. */
   specialStatus?: string;
-  /** user_statistics.csv — aggregate totals when tracking-stats is missing. */
+  /** user_statistics.csv: aggregate totals when tracking-stats is missing. */
   userStatistics?: string;
 }
 
@@ -130,7 +130,7 @@ export interface ImportProgress {
   label: string;
 }
 
-/** A show that couldn't be auto-matched — kept so the UI can rematch it. */
+/** A show that couldn't be auto-matched, kept so the UI can rematch it. */
 export interface UnmatchedShow {
   name: string;
   entry: ParsedShow;
@@ -508,7 +508,7 @@ export function parseTvTimeCsv(text: string): ParsedShow[] {
 
 /**
  * Read the single `tracking-stats` row, which carries TV Time's own aggregate
- * totals — notably `total_series_runtime` (seconds), the exact watch time the
+ * totals, notably `total_series_runtime` (seconds), the exact watch time the
  * app displayed. This is far more accurate than estimating per-episode.
  */
 export function parseTvTimeStats(text: string): TvTimeStats | null {
@@ -798,8 +798,8 @@ export async function resolveWatched(
     try {
       const hit = await lookup(tvdbEpisodeId);
       if (hit && hit.showId === showId) ref = { season: hit.season, number: hit.number };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as { name?: string; message?: string } | null;
       if (err?.name === "AbortError") throw err;
       ref = null;
     }
@@ -1451,8 +1451,8 @@ export async function runTvTimeImport(
         try {
           const result = await importParsedShow(entry);
           summary.matched.push(result);
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } catch (err: any) {
+        } catch (caught) {
+          const err = caught as { name?: string; message?: string } | null;
           if (err?.name === "AbortError") throw err;
           if (
             typeof err?.message === "string" &&
@@ -1479,8 +1479,8 @@ export async function runTvTimeImport(
         try {
           const result = await importParsedMovie(entry);
           summary.moviesMatched.push(result);
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } catch (err: any) {
+        } catch (caught) {
+          const err = caught as { name?: string; message?: string } | null;
           if (err?.name === "AbortError") throw err;
           if (
             typeof err?.message === "string" &&
@@ -1497,8 +1497,8 @@ export async function runTvTimeImport(
       },
       opts.signal
     );
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as { name?: string; message?: string } | null;
     if (err?.name === "AbortError") {
       summary.cancelled = true;
       cancelled = true;

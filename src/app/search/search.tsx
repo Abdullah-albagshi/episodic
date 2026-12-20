@@ -88,7 +88,7 @@ function SearchResults({
         return (
           <li
             key={`${mediaType}:${item.id}`}
-            className="ep-fade-in flex overflow-hidden rounded-3xl border border-white/5 bg-card"
+            className="ep-fade-in flex overflow-hidden rounded-3xl border border-foreground/5 bg-card"
             style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
           >
             <Link
@@ -164,7 +164,7 @@ export default function SearchScreen() {
             setDebounced(query);
             (document.activeElement as HTMLElement | null)?.blur();
           }}
-          className="group flex items-center gap-2 rounded-2xl border border-white/5 bg-card px-3 focus-within:border-primary/60"
+          className="group flex items-center gap-2 rounded-2xl border border-foreground/5 bg-card px-3 focus-within:border-primary/60"
         >
           <Search className="size-[18px] text-muted-foreground group-focus-within:text-tab-active" />
           <input
@@ -185,7 +185,7 @@ export default function SearchScreen() {
                 setQuery("");
                 setDebounced("");
               }}
-              className="text-[#6f6f88] active:opacity-60"
+              className="text-muted-foreground/80 active:opacity-60"
             >
               <XCircle className="size-[18px]" />
             </button>

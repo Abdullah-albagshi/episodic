@@ -13,14 +13,6 @@ export const SHOW_STATUSES: ShowStatus[] = [
   "dropped",
 ];
 
-export const STATUS_LABELS: Record<ShowStatus, string> = {
-  watching: "Watching",
-  plan: "Plan to watch",
-  paused: "Paused",
-  completed: "Completed",
-  dropped: "Dropped",
-};
-
 export type MediaSource = "manual" | "tvtime";
 export type MediaType = "tv" | "movie";
 
@@ -104,6 +96,6 @@ export interface ProfileStats {
   };
   /** Show with the most watched episodes, if any. */
   topShow: { title: string; poster_path: string | null; watched: number } | null;
-  /** Earliest `added_at` across shows — i.e. tracking since. */
+  /** Earliest `added_at` across shows, i.e. tracking since. */
   memberSince: number | null;
 }

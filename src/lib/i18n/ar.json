@@ -42,7 +42,6 @@
     "noKeySubtitle": "البحث يستخدم The Movie Database. أضف مفتاح API مجاني من تبويب أنت.",
     "errorTitle": "فشل البحث",
     "noResults": "لا نتائج",
-    "searching": "جارٍ البحث…",
     "findMovie": "ابحث عن فيلم",
     "findShow": "ابحث عن مسلسل",
     "hint": "ابحث في قاعدة The Movie Database بالاسم، ثم اضغط + لمتابعته.",
@@ -128,7 +127,6 @@
     "installButton": "تثبيت Episodic",
     "installIosHint": "في Safari، اضغط زر المشاركة ثم \"إضافة إلى الشاشة الرئيسية\".",
     "installDone": "تم تثبيت Episodic على هذا الجهاز.",
-    "footer": "Episodic · متتبع محلي للمسلسلات",
     "backupRestored": "تمت استعادة النسخة",
     "dataCleared": "تم مسح كل البيانات",
     "hoursAcross": "{{hours}} ساعة عبر {{episodes}} حلقة · من TV Time",
@@ -144,7 +142,61 @@
     "clearAllConfirm": "حذف كل المسلسلات وسجل المشاهدة؟ لا يمكن التراجع.",
     "delete": "احذف كل شيء",
     "clearFailed": "تعذّر حذف البيانات",
-    "exportFailed": "تعذّر التصدير"
+    "exportFailed": "تعذّر التصدير",
+    "theme": "المظهر",
+    "themeHint": "ألوان التطبيق كله.",
+    "themes": {
+      "auto": "تلقائي",
+      "midnight": "منتصف الليل",
+      "noir": "أسود",
+      "ocean": "محيط",
+      "ember": "جمر",
+      "daylight": "نهاري",
+      "sakura": "ساكورا"
+    },
+    "customTheme": {
+      "new": "ثيم جديد",
+      "edit": "تعديل الثيم",
+      "editNamed": "تعديل «{{name}}»",
+      "customize": "تخصيص ألوان {{name}}",
+      "copyName": "{{name}} الخاص بي",
+      "name": "الاسم",
+      "namePlaceholder": "مثلاً: أخضر الغابة",
+      "startFrom": "ابدأ من",
+      "startFromHint": "يحدد الألوان الأولى وألوان الحالات (أشاهد، مكتمل، متوقف).",
+      "colors": {
+        "background": "الخلفية",
+        "card": "البطاقات",
+        "foreground": "النص",
+        "primary": "اللون الرئيسي",
+        "highlight": "لون التمييز"
+      },
+      "hints": {
+        "background": "خلف كل شيء",
+        "card": "البطاقات والنوافذ وشريط التبويبات",
+        "foreground": "العناوين وأسماء الحلقات",
+        "primary": "الأزرار والتبويبات والتقدم",
+        "highlight": "شارات الحلقات الجديدة"
+      },
+      "previewTitle": "Severance",
+      "previewFaded": "م2 · ح4 · بقي 3",
+      "previewTag": "جديد",
+      "previewLink": "عرض الكل",
+      "previewMuted": "نص باهت على صندوق فاتح",
+      "readability": "سهولة القراءة",
+      "checks": {
+        "text": "النص على الخلفية",
+        "textOnCard": "النص على البطاقات",
+        "faded": "النص الباهت",
+        "button": "نص الأزرار",
+        "main": "اللون الرئيسي على البطاقات"
+      },
+      "fix": "إصلاح الوضوح",
+      "saved": "تم حفظ الثيم",
+      "savedFixed": "تم حفظ الثيم. عدّلنا بعض الألوان ليبقى النص واضحاً.",
+      "deleted": "تم حذف «{{name}}»",
+      "thisDevice": "ثيماتك الخاصة محفوظة على هذا الجهاز."
+    }
   },
   "status": {
     "watching": "أشاهد",
@@ -162,7 +214,6 @@
     "status": "الحالة",
     "remove": "إزالة من المكتبة",
     "synopsis": "الملخص",
-    "genres": "الأنواع",
     "details": "التفاصيل",
     "cast": "طاقم التمثيل",
     "reviews": "المراجعات",
@@ -225,9 +276,10 @@
   "common": {
     "tryAgain": "حاول مجدداً",
     "cancel": "إلغاء",
-    "loading": "جارٍ التحميل…",
     "back": "رجوع",
-    "tryAgainHint": "حاول مرة أخرى."
+    "tryAgainHint": "حاول مرة أخرى.",
+    "save": "حفظ",
+    "delete": "حذف"
   },
   "account": {
     "title": "الحساب والمزامنة",
@@ -294,7 +346,9 @@
   "update": {
     "available": "يتوفر إصدار جديد",
     "description": "حدّث للحصول على آخر الإصلاحات.",
-    "action": "تحديث"
+    "action": "تحديث",
+    "version": "الإصدار {{version}}",
+    "built": "آخر تحديث {{date}}"
   },
   "card": {
     "completed": "مكتمل",

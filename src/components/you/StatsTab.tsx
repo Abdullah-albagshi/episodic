@@ -12,15 +12,15 @@ import { cn } from "@/lib/utils";
 const STATUS_DOT: Record<ShowStatus, string> = {
   watching: "bg-primary",
   plan: "bg-warning",
-  paused: "bg-[#5b8def]",
+  paused: "bg-info",
   completed: "bg-success",
   dropped: "bg-muted-foreground",
 };
 
 function StatCard({ icon: Icon, value, label, tint }: { icon: LucideIcon; value: string; label: string; tint: string }) {
   return (
-    <div className="rounded-3xl border border-white/5 bg-card p-4">
-      <span className="mb-3 grid size-9 place-items-center rounded-xl" style={{ backgroundColor: `${tint}22`, color: tint }}>
+    <div className="rounded-3xl border border-foreground/5 bg-card p-4">
+      <span className="mb-3 grid size-9 place-items-center rounded-xl" style={{ backgroundColor: `color-mix(in oklab, ${tint} 14%, transparent)`, color: tint }}>
         <Icon className="size-[18px]" />
       </span>
       <p className="text-2xl font-bold tabular-nums">{value}</p>
@@ -63,7 +63,7 @@ export function StatsTab() {
 
   return (
     <div className="ep-fade-in grid gap-4 p-4 pt-2">
-      <section className="rounded-3xl border border-white/5 bg-card p-5">
+      <section className="rounded-3xl border border-foreground/5 bg-card p-5">
         <h3 className="mb-4 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           <Clock className="size-4 text-primary" /> {t("you.watchTime")}
         </h3>
@@ -83,13 +83,13 @@ export function StatsTab() {
       </section>
 
       <div className="grid grid-cols-2 gap-3">
-        <StatCard icon={CheckCheck} value={n(stats.episodesWatched)} label={t("you.episodesWatched")} tint="#7c5cff" />
-        <StatCard icon={Tv} value={n(stats.totalShows)} label={t("you.showsTracked")} tint="#37d39b" />
-        <StatCard icon={Layers} value={n(stats.seasonsCompleted)} label={t("you.seasonsCompleted")} tint="#f5b544" />
-        <StatCard icon={PlayCircle} value={n(stats.showsByStatus.watching)} label={t("you.currentlyWatching")} tint="#ff5c8a" />
+        <StatCard icon={CheckCheck} value={n(stats.episodesWatched)} label={t("you.episodesWatched")} tint="var(--primary)" />
+        <StatCard icon={Tv} value={n(stats.totalShows)} label={t("you.showsTracked")} tint="var(--success)" />
+        <StatCard icon={Layers} value={n(stats.seasonsCompleted)} label={t("you.seasonsCompleted")} tint="var(--warning)" />
+        <StatCard icon={PlayCircle} value={n(stats.showsByStatus.watching)} label={t("you.currentlyWatching")} tint="var(--highlight)" />
       </div>
 
-      <section className="rounded-3xl border border-white/5 bg-card p-4">
+      <section className="rounded-3xl border border-foreground/5 bg-card p-4">
         <h3 className="mb-3 font-semibold">{t("you.libraryBreakdown")}</h3>
         <ul className="grid gap-2.5">
           {SHOW_STATUSES.map((s) => (
@@ -105,7 +105,7 @@ export function StatsTab() {
       </section>
 
       {stats.topShow && (
-        <section className="rounded-3xl border border-white/5 bg-card p-4">
+        <section className="rounded-3xl border border-foreground/5 bg-card p-4">
           <h3 className="mb-3 font-semibold">{t("you.mostWatched")}</h3>
           <div className="flex items-center gap-3">
             <Poster path={stats.topShow.poster_path} size="w185" title={stats.topShow.title} className="h-20 w-14 rounded-xl" />

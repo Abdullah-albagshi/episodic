@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { themeBootScript } from "@/lib/themes";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -36,21 +37,20 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b0b12",
-  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-// Applies the saved language before first paint, so Arabic opens right to left without a flash.
+// Applies the saved language and theme before first paint, so Arabic opens right to left without a flash.
 // Also keeps Chrome's one-time install prompt so Settings can offer "Install app" (lib/pwa.ts).
 const bootScript = `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__episodicInstallPrompt=e;window.dispatchEvent(new Event("episodic-installable"))});try{var l=localStorage.getItem("episodic.locale");if(l==="ar"||l==="en"){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" className="dark" suppressHydrationWarning>
+    <html lang="en" dir="ltr" className="dark" data-theme="midnight" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript + themeBootScript }} />
       </head>
       <body className={`${geistSans.variable} ${arabic.variable}`}>
         <Providers>{children}</Providers>

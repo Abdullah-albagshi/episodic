@@ -4,7 +4,6 @@ import ar from "./ar.json";
 import en from "./en.json";
 
 export type AppLocale = "en" | "ar";
-export const LOCALES: AppLocale[] = ["en", "ar"];
 
 export function deviceLocale(): AppLocale {
   if (typeof navigator === "undefined") return "en";

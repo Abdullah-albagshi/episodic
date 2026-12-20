@@ -21,7 +21,7 @@ function Synopsis({ text }: { text: string }) {
   const long = text.length > 220;
   return (
     <div>
-      <p className={`text-[15px] leading-[22px] text-[#c9c9d6] ${open || !long ? "" : "line-clamp-4"}`} dir="auto">
+      <p className={`text-[15px] leading-[22px] text-foreground/80 ${open || !long ? "" : "line-clamp-4"}`} dir="auto">
         {text}
       </p>
       {long && (
@@ -63,7 +63,7 @@ export function InfoSections({
       {!!genres?.length && (
         <div className="-mt-2 flex flex-wrap gap-2">
           {genres.map((g) => (
-            <span key={g.id} className="rounded-full border border-white/10 bg-card px-3 py-1.5 text-[13px]">
+            <span key={g.id} className="rounded-full border border-foreground/10 bg-card px-3 py-1.5 text-[13px]">
               {g.name}
             </span>
           ))}
@@ -74,7 +74,7 @@ export function InfoSections({
           <SectionTitle>{t("show.details")}</SectionTitle>
           <div className="grid grid-cols-2 gap-3">
             {facts.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="rounded-2xl border border-white/5 bg-card p-3">
+              <div key={label} className="rounded-2xl border border-foreground/5 bg-card p-3">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Icon className="size-3.5" /> {label}
                 </p>
@@ -93,7 +93,7 @@ export function InfoSections({
               return (
                 <div key={`${c.id}-${c.character}`} className="w-[84px] shrink-0 snap-start text-center">
                   {url ? (
-                    <FadeImg src={url} alt={c.name} className="mx-auto size-[72px] rounded-full border border-white/10" />
+                    <FadeImg src={url} alt={c.name} className="mx-auto size-[72px] rounded-full border border-foreground/10" />
                   ) : (
                     <div className="mx-auto grid size-[72px] place-items-center rounded-full bg-secondary">
                       <User className="size-6 text-muted-foreground" />
@@ -112,7 +112,7 @@ export function InfoSections({
           <SectionTitle>{`${t("show.reviews")} (${reviewCount ?? reviewList.length})`}</SectionTitle>
           <div className="grid gap-3">
             {reviewList.map((r) => (
-              <article key={r.id} className="rounded-2xl border border-white/5 bg-card p-4">
+              <article key={r.id} className="rounded-2xl border border-foreground/5 bg-card p-4">
                 <div className="flex items-center gap-2.5">
                   <span className="grid size-8 place-items-center rounded-full bg-primary/20 font-bold text-primary">
                     {r.author.slice(0, 1).toUpperCase()}

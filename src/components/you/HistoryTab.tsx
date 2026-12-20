@@ -51,7 +51,7 @@ export function HistoryTab({ limitDays = PAGE_DAYS, onMore }: { limitDays?: numb
               <Link
                 key={isMovie ? `m:${item.show.id}:${item.watched_at}` : `t:${item.show.id}:${ep!.season}:${ep!.number}:${item.watched_at}`}
                 href={isMovie ? `/movie?id=${item.show.id}` : `/show?id=${item.show.id}`}
-                className="flex items-center overflow-hidden rounded-3xl border border-white/5 bg-card transition-transform active:scale-[0.98]"
+                className="flex items-center overflow-hidden rounded-3xl border border-foreground/5 bg-card transition-transform active:scale-[0.98]"
               >
                 {isMovie || !ep?.still_path ? (
                   <Poster path={item.show.poster_path} size="w185" title={item.show.title} className="h-20 w-14 shrink-0" />
@@ -68,7 +68,7 @@ export function HistoryTab({ limitDays = PAGE_DAYS, onMore }: { limitDays?: numb
                     ) : (
                       <>
                         <span dir="ltr">{`S${ep!.season} · E${ep!.number}`}</span>
-                        {ep!.title && <span dir="auto">{` — ${ep!.title}`}</span>}
+                        {ep!.title && <span dir="auto">{` · ${ep!.title}`}</span>}
                       </>
                     )}
                   </p>
